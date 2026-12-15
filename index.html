@@ -147,138 +147,129 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
+        <div class="space-y-2">
           <button onclick="openExpenseModal()"
-            class="btn-coral py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm">
+            class="w-full btn-coral py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm">
             <span>＋</span> 新增記帳
           </button>
-          <button onclick="triggerReceiptUpload()"
-            class="py-2.5 rounded-xl text-sm font-bold bg-[#F8D7E0] text-[#8F3A52] hover:bg-[#F4C4D1] flex items-center justify-center gap-1.5 transition-colors">
-            <span>📷</span> 拍照辨識收據
-          </button>
-          <input type="file" id="receipt-file-input" accept="image/*" capture="environment" class="hidden" onchange="handleReceiptFile(event)" />
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="triggerReceiptUpload('camera')"
+              class="py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#F8D7E0] text-[#8F3A52] hover:bg-[#F4C4D1] flex items-center justify-center gap-1.5 transition-colors">
+              <span>📷</span> 現場拍照
+            </button>
+            <button onclick="triggerReceiptUpload('gallery')"
+              class="py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#FDE3CE] text-[#B85038] hover:bg-[#FBD4B4] flex items-center justify-center gap-1.5 transition-colors">
+              <span>🖼️</span> 從相簿選圖
+            </button>
+          </div>
+          <input type="file" id="receipt-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleReceiptFile(event)" />
+          <input type="file" id="receipt-gallery-input" accept="image/*" class="hidden" onchange="handleReceiptFile(event)" />
         </div>
       </div>
 
       <!-- 2. 上限面板 (Cap Progress Panel) -->
       <div class="card-warm rounded-2xl p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm font-bold text-[#3A2E2B] flex items-center gap-1.5">
-            <span>🎯</span> 回饋上限面板
+            <span>🎯</span> 回饋上限進度
           </h2>
-          <div class="flex items-center gap-1.5">
-            <label for="cap-month-input" class="text-[11px] text-[#7C6D68]">刷卡月份</label>
-            <input type="month" id="cap-month-input" onchange="onChangeCapMonth(this.value)"
-              class="bg-[#FDF8F2] border border-[#E8D9CB] rounded-lg px-2 py-1 text-xs font-semibold text-[#3A2E2B] focus:outline-none focus:border-[#E8745B]" />
-          </div>
+          <input type="month" id="cap-month-input" onchange="onChangeCapMonth(this.value)"
+            class="bg-[#FDF8F2] border border-[#E8D9CB] rounded-lg px-2 py-1 text-xs font-bold text-[#3A2E2B] focus:outline-none focus:border-[#E8745B]" />
         </div>
         <div id="cap-panel-list" class="space-y-2">
           <!-- Populated dynamically -->
         </div>
       </div>
 
-      <!-- 3. 記帳明細 (Collapsible Expense List) -->
+      <!-- 3. 記帳明細 (Expense List) -->
       <div class="card-warm rounded-2xl p-3.5 space-y-3">
-        <div class="flex items-center justify-between flex-wrap gap-2">
-          <h2 class="text-sm font-bold text-[#3A2E2B] flex items-center gap-1.5">
-            <span>🧾</span> 記帳明細
-            <span id="expense-count-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F4EAE0] text-[#7C6D68]">0 筆</span>
-          </h2>
-          <div class="flex items-center gap-1 bg-[#F4EAE0] p-0.5 rounded-xl text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-[#3A2E2B]">📋 記帳明細</h2>
+            <span id="expense-count-badge" class="px-2 py-0.5 rounded-full bg-[#F4EAE0] text-[#7C6D68] text-[11px] font-bold">0 筆</span>
+          </div>
+          <div class="flex items-center gap-1 p-0.5 rounded-xl bg-[#F4EAE0] text-[11px]">
             <button id="group-by-date-btn" onclick="setGroupBy('date')"
-              class="px-2.5 py-1 rounded-lg font-bold bg-[#FFFDF9] text-[#E8745B] shadow-sm">依日期</button>
+              class="px-2.5 py-1 rounded-lg font-bold bg-[#FFFDF9] text-[#E8745B] shadow-sm">
+              依日期
+            </button>
             <button id="group-by-cat-btn" onclick="setGroupBy('category')"
-              class="px-2.5 py-1 rounded-lg font-semibold text-[#7C6D68]">依分類</button>
+              class="px-2.5 py-1 rounded-lg font-semibold text-[#7C6D68]">
+              依分類
+            </button>
           </div>
         </div>
-
-        <div id="expense-list-container" class="space-y-2.5">
+        <div id="expense-list-container" class="space-y-2">
           <!-- Populated dynamically -->
         </div>
       </div>
 
-      <!-- 4. 「我先出／我應收／我賺到」 (Core 3-Number Summary) -->
-      <div class="card-warm rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-[#3A2E2B]">💰 本趟核心統計</h2>
-          <span class="text-[11px] text-[#7C6D68]">單位：台幣 (NT$)</span>
-        </div>
+      <!-- 4. 我先出／我應收／我賺到 (Core 3-Number Summary) -->
+      <div class="card-warm rounded-2xl p-3.5 space-y-2.5">
+        <h2 class="text-sm font-bold text-[#3A2E2B]">💰 本趟旅程結算</h2>
         <div class="grid grid-cols-3 gap-2">
-          <div class="rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] p-2.5 text-center">
-            <div class="text-[11px] text-[#7C6D68] mb-1">我先出</div>
-            <div id="stat-my-paid" class="text-base sm:text-lg font-bold tabular-nums text-[#3A2E2B]">0</div>
+          <div class="rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] p-2.5 text-center space-y-0.5">
+            <div class="text-[11px] text-[#7C6D68] font-semibold">我先出</div>
+            <div class="text-sm sm:text-base font-bold text-[#3A2E2B] tabular-nums">NT$ <span id="stat-my-paid">0</span></div>
           </div>
-          <div class="rounded-xl bg-[#FFF3EB] border border-[#FDE3CE] p-2.5 text-center">
-            <div class="text-[11px] text-[#B85038] mb-1">我應收</div>
-            <div id="stat-receivable" class="text-base sm:text-lg font-bold tabular-nums text-[#E8745B]">0</div>
+          <div class="rounded-xl bg-[#FFF5EC] border border-[#FDE3CE] p-2.5 text-center space-y-0.5">
+            <div class="text-[11px] text-[#B85038] font-semibold">我應收</div>
+            <div class="text-sm sm:text-base font-bold text-[#E8745B] tabular-nums">NT$ <span id="stat-receivable">0</span></div>
           </div>
-          <div class="rounded-xl bg-[#FDF0F4] border border-[#F8D7E0] p-2.5 text-center">
-            <div class="text-[11px] text-[#9E3E59] mb-1">我賺到</div>
-            <div id="stat-earned" class="text-base sm:text-lg font-bold tabular-nums text-[#E8745B]">0</div>
+          <div class="rounded-xl bg-[#FDF0F4] border border-[#F8D7E0] p-2.5 text-center space-y-0.5">
+            <div class="text-[11px] text-[#8F3A52] font-semibold">我賺到</div>
+            <div class="text-sm sm:text-base font-bold text-[#E8745B] tabular-nums">NT$ <span id="stat-earned">0</span></div>
           </div>
         </div>
       </div>
 
-      <!-- 5. 更多統計 (Collapsible Secondary Stats, Repayments, Backup) -->
+      <!-- 5. 更多統計 (More Stats Accordion) -->
       <div class="card-warm rounded-2xl overflow-hidden">
-        <details id="more-stats-details">
-          <summary class="p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-[#FAF3EC]">
-            <span class="text-sm font-bold text-[#3A2E2B] flex items-center gap-1.5">
-              <span>📊</span> 更多統計、還款記錄與備份
-            </span>
-            <span class="text-xs text-[#7C6D68]">點擊展開 ▾</span>
+        <details>
+          <summary class="p-3.5 cursor-pointer flex items-center justify-between hover:bg-[#FAF3EC]/60">
+            <span class="text-sm font-bold text-[#3A2E2B]">📊 更多統計、還款與資料備份</span>
+            <span class="text-xs text-[#7C6D68]">展開 ▾</span>
           </summary>
-
-          <div class="px-3.5 pb-4 pt-1 space-y-4 border-t border-[#F0E4D8]">
-            <!-- 行前 vs 旅遊期間統計 -->
-            <div class="space-y-2 pt-2">
-              <h3 class="text-xs font-bold text-[#7C6D68]">行前支出 vs 旅遊期間支出</h3>
-              <div class="grid grid-cols-2 gap-2 text-xs">
-                <div class="rounded-xl bg-[#FDF8F2] p-2.5 border border-[#F0E4D8] space-y-1">
-                  <div class="font-bold text-[#3A2E2B]">行前支出</div>
-                  <div class="flex justify-between tabular-nums">
-                    <span class="text-[#7C6D68]">總金額</span>
-                    <span id="stat-pretrip-total" class="font-bold">NT$ 0</span>
-                  </div>
-                  <div class="flex justify-between tabular-nums">
-                    <span class="text-[#7C6D68]">筆數</span>
-                    <span id="stat-pretrip-count">0 筆</span>
-                  </div>
+          <div class="px-3.5 pb-3.5 pt-2 border-t border-[#F0E4D8] space-y-3.5">
+            <!-- 行前 vs 旅遊期間 -->
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] p-2.5 space-y-0.5">
+                <div class="text-[#7C6D68] flex justify-between">
+                  <span>行前支出</span>
+                  <span id="stat-pretrip-count">0 筆</span>
                 </div>
-                <div class="rounded-xl bg-[#FDF8F2] p-2.5 border border-[#F0E4D8] space-y-1">
-                  <div class="font-bold text-[#3A2E2B]">旅遊期間支出</div>
-                  <div class="flex justify-between tabular-nums">
-                    <span class="text-[#7C6D68]">總金額</span>
-                    <span id="stat-during-total" class="font-bold">NT$ 0</span>
-                  </div>
-                  <div class="flex justify-between tabular-nums">
-                    <span class="text-[#7C6D68]">筆數</span>
-                    <span id="stat-during-count">0 筆</span>
-                  </div>
+                <div id="stat-pretrip-total" class="font-bold text-sm tabular-nums text-[#3A2E2B]">NT$ 0</div>
+              </div>
+              <div class="rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] p-2.5 space-y-0.5">
+                <div class="text-[#7C6D68] flex justify-between">
+                  <span>旅遊期間支出</span>
+                  <span id="stat-during-count">0 筆</span>
                 </div>
+                <div id="stat-during-total" class="font-bold text-sm tabular-nums text-[#3A2E2B]">NT$ 0</div>
               </div>
             </div>
 
             <!-- 分類統計 -->
             <div class="space-y-2">
-              <h3 class="text-xs font-bold text-[#7C6D68]">各分類支出統計</h3>
-              <div id="category-stats-list" class="space-y-1.5 text-xs"></div>
+              <h3 class="text-xs font-bold text-[#7C6D68]">各分類花費統計</h3>
+              <div id="category-stats-list" class="space-y-1.5 text-xs">
+                <!-- Populated dynamically -->
+              </div>
             </div>
 
-            <!-- 還款記錄管理 -->
-            <div class="space-y-2.5 pt-2 border-t border-[#F0E4D8]">
+            <!-- 還款記錄 -->
+            <div class="space-y-2 pt-2 border-t border-[#F0E4D8]">
               <div class="flex items-center justify-between">
-                <h3 class="text-xs font-bold text-[#3A2E2B]">🤝 還款記錄與欠款狀態</h3>
+                <h3 class="text-xs font-bold text-[#3A2E2B]">🤝 旅伴還款記錄</h3>
                 <button onclick="openRepaymentModal()"
-                  class="px-2.5 py-1 rounded-lg bg-[#FDE3CE] text-[#B85038] text-xs font-bold hover:bg-[#FBD4B4]">
-                  ＋ 記還款
+                  class="px-2.5 py-1 rounded-lg bg-[#FDE3CE] text-[#B85038] text-[11px] font-bold hover:bg-[#FBD4B4]">
+                  ＋ 新增還款
                 </button>
               </div>
-              <!-- Summary Bar -->
               <div class="rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] p-2.5 space-y-1.5 text-xs">
                 <div class="flex items-center justify-between">
                   <span class="text-[#7C6D68]">原本共欠</span>
-                  <span id="repay-orig-owe" class="font-bold tabular-nums">NT$ 0</span>
+                  <span id="repay-orig-owe" class="font-bold tabular-nums text-[#3A2E2B]">NT$ 0</span>
                 </div>
                 <div class="flex items-center justify-between">
                   <span class="text-[#7C6D68]">已還金額</span>
@@ -302,17 +293,28 @@
             </div>
 
             <!-- 資料備份與還原 -->
-            <div class="space-y-2 pt-2 border-t border-[#F0E4D8]">
-              <h3 class="text-xs font-bold text-[#7C6D68]">💾 資料備份 / 還原 / 重置</h3>
-              <div class="flex flex-wrap gap-2">
-                <button onclick="exportData()" class="px-3 py-1.5 rounded-xl bg-[#F4EAE0] text-[#3A2E2B] text-xs font-semibold hover:bg-[#EAE0D5]">
-                  匯出 JSON
+            <div class="space-y-2.5 pt-2 border-t border-[#F0E4D8]">
+              <div class="space-y-0.5">
+                <h3 class="text-xs font-bold text-[#3A2E2B]">💾 資料備份與還原</h3>
+                <p class="text-[11px] text-[#7C6D68]">下載後可存到自己的 Google 雲端硬碟或 iCloud，換手機再選回來。</p>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="exportData()" class="px-3 py-2 rounded-xl bg-[#F4EAE0] text-[#3A2E2B] text-xs font-bold hover:bg-[#EAE0D5]">
+                  下載備份檔
                 </button>
-                <button onclick="document.getElementById('import-file-input').click()" class="px-3 py-1.5 rounded-xl bg-[#F4EAE0] text-[#3A2E2B] text-xs font-semibold hover:bg-[#EAE0D5]">
-                  匯入 JSON
+                <button onclick="document.getElementById('import-file-input').click()" class="px-3 py-2 rounded-xl bg-[#F4EAE0] text-[#3A2E2B] text-xs font-bold hover:bg-[#EAE0D5]">
+                  匯入備份檔
                 </button>
-                <input type="file" id="import-file-input" accept=".json" class="hidden" onchange="importData(event)" />
-                <button onclick="confirmClearAllData()" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 ml-auto">
+                <button onclick="copyBackupText()" class="px-3 py-2 rounded-xl bg-[#FDE3CE] text-[#B85038] text-xs font-bold hover:bg-[#FBD4B4]">
+                  複製備份文字
+                </button>
+                <button onclick="openPasteRestoreModal()" class="px-3 py-2 rounded-xl bg-[#F8D7E0] text-[#8F3A52] text-xs font-bold hover:bg-[#F4C4D1]">
+                  貼上文字還原
+                </button>
+                <input type="file" id="import-file-input" accept=".json,.txt,application/json,text/plain" class="hidden" onchange="importData(event)" />
+              </div>
+              <div class="flex justify-end pt-1">
+                <button onclick="confirmClearAllData()" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100">
                   清空全部資料
                 </button>
               </div>
@@ -446,6 +448,15 @@
       <div id="ocr-loading-banner" class="hidden rounded-xl bg-[#FFF5EC] border border-[#FDE3CE] p-4 text-center space-y-2">
         <div class="inline-block w-5 h-5 border-2 border-[#E8745B] border-t-transparent rounded-full animate-spin"></div>
         <div class="text-xs font-bold text-[#B85038]">正在辨識收據並翻譯成中文，請稍候...</div>
+      </div>
+
+      <!-- Receipt Image Preview -->
+      <div id="ocr-preview-wrap" class="hidden rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] p-2 space-y-1.5">
+        <div class="flex items-center justify-between text-[11px] text-[#7C6D68] px-1">
+          <span>🖼️ 收據圖片預覽（核對用，不會佔用存檔空間）</span>
+          <button type="button" onclick="clearReceiptPreview()" class="text-[#E8745B] font-bold">收合預覽</button>
+        </div>
+        <img id="ocr-preview-img" src="" alt="收據預覽" class="w-full max-h-52 object-contain rounded-lg bg-white border border-[#F0E4D8]" />
       </div>
 
       <input type="hidden" id="exp-id" />
@@ -895,6 +906,25 @@
       <div class="flex justify-end gap-2 pt-2 border-t border-[#F0E4D8]">
         <button onclick="closeModal('card-modal')" class="px-4 py-2.5 rounded-xl bg-[#F4EAE0] text-[#3A2E2B] text-xs font-bold">取消</button>
         <button onclick="saveCustomCard()" class="btn-coral px-5 py-2.5 rounded-xl text-xs font-bold">儲存卡片</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paste Backup Text Restore Modal -->
+  <div id="paste-restore-modal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="card-warm rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-[#3A2E2B]">📋 貼上備份文字還原</h3>
+        <button onclick="closeModal('paste-restore-modal')" class="text-[#7C6D68] text-lg font-bold px-2">✕</button>
+      </div>
+      <p class="text-xs text-[#7C6D68] leading-relaxed">
+        請把先前複製並保存在 LINE 記事本或 Google Keep 的備份文字完整貼在下方，按下「開始還原」即可恢復所有旅程、卡片與記帳。
+      </p>
+      <textarea id="paste-restore-textarea" rows="5" placeholder="請在此貼上完整的備份文字..."
+        class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl p-3 text-xs focus:outline-none focus:border-[#E8745B]"></textarea>
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeModal('paste-restore-modal')" class="px-4 py-2 rounded-xl bg-[#F4EAE0] text-[#3A2E2B] text-xs font-bold">取消</button>
+        <button onclick="confirmPasteRestore()" class="btn-coral px-5 py-2 rounded-xl text-xs font-bold">開始還原</button>
       </div>
     </div>
   </div>
@@ -1831,7 +1861,7 @@ function deleteCurrentTrip() {
 }
 
 // ==================== EXPENSE CRUD ====================
-function openExpenseModal(editId = '', draftData = null) {
+function openExpenseModal(editId = '', draftData = null, keepPreview = false) {
   if (!state.selectedTripId && state.trips.length === 0) {
     showToast('請先建立一趟旅程');
     openTripModal();
@@ -1842,6 +1872,9 @@ function openExpenseModal(editId = '', draftData = null) {
   document.getElementById('expense-modal-title').textContent = exp ? '編輯記帳' : (draftData ? '確認收據辨識草稿' : '新增記帳');
   document.getElementById('ocr-draft-banner').classList.toggle('hidden', !draftData);
   document.getElementById('ocr-loading-banner').classList.add('hidden');
+  if (!keepPreview) {
+    clearReceiptPreview();
+  }
 
   document.getElementById('exp-id').value = exp ? exp.id : '';
   document.getElementById('exp-date').value = exp?.date || draftData?.date || new Date().toISOString().slice(0, 10);
@@ -2222,13 +2255,21 @@ function deleteRepayment(id) {
 }
 
 // ==================== RECEIPT OCR (GEMINI API) ====================
-function triggerReceiptUpload() {
+function triggerReceiptUpload(source = 'gallery') {
   if (!state.selectedTripId && state.trips.length === 0) {
     showToast('請先建立一趟旅程');
     openTripModal();
     return;
   }
-  document.getElementById('receipt-file-input').click();
+  const inputId = source === 'camera' ? 'receipt-camera-input' : 'receipt-gallery-input';
+  document.getElementById(inputId).click();
+}
+
+function clearReceiptPreview() {
+  const wrap = document.getElementById('ocr-preview-wrap');
+  const img = document.getElementById('ocr-preview-img');
+  if (wrap) wrap.classList.add('hidden');
+  if (img) img.src = '';
 }
 
 async function handleReceiptFile(event) {
@@ -2236,18 +2277,28 @@ async function handleReceiptFile(event) {
   event.target.value = '';
   if (!file) return;
 
-  // Open expense modal with loading banner
-  openExpenseModal();
-  document.getElementById('ocr-loading-banner').classList.remove('hidden');
-
+  // Read image for both preview and OCR
+  let dataUrl = '';
   try {
-    const base64Data = await new Promise((resolve, reject) => {
+    dataUrl = await new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onload = () => resolve(reader.result);
       reader.onerror = reject;
       reader.readAsDataURL(file);
     });
+  } catch {
+    showToast('無法讀取圖片，請重試');
+    return;
+  }
 
+  // Open expense modal with preview & loading banner
+  openExpenseModal('', null, true);
+  document.getElementById('ocr-preview-img').src = dataUrl;
+  document.getElementById('ocr-preview-wrap').classList.remove('hidden');
+  document.getElementById('ocr-loading-banner').classList.remove('hidden');
+
+  try {
+    const base64Data = dataUrl.split(',')[1];
     const prompt = `請辨識這張旅遊收據，並嚴格回傳 JSON（不要包含 markdown 標記）。
 要求：
 1. storeName: 店名，請翻譯為簡短自然的繁體中文（不要整段原文）。
@@ -2281,16 +2332,19 @@ async function handleReceiptFile(event) {
       await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
     }
 
+    if (!response || !response.ok) throw new Error('辨識服務暫時無法使用');
+
     const result = await response.json();
     const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!text) throw new Error('無法取得辨識結果');
 
     const parsed = JSON.parse(text);
-    openExpenseModal('', parsed);
+    openExpenseModal('', parsed, true);
     showToast('收據辨識完成，請確認草稿後儲存');
   } catch (err) {
     document.getElementById('ocr-loading-banner').classList.add('hidden');
-    showToast('收據辨識失敗，請手動輸入');
+    document.getElementById('ocr-draft-banner').classList.remove('hidden');
+    showToast('已載入收據圖片，請對照預覽填寫並儲存');
   }
 }
 
@@ -2596,12 +2650,49 @@ function deleteCard(id) {
 
 // ==================== BACKUP / RESTORE / CLEAR ====================
 function exportData() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'text/plain;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `旅遊記帳備份_${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `旅遊記帳備份_${new Date().toISOString().slice(0, 10)}.txt`;
   a.click();
-  showToast('已匯出 JSON 備份');
+  showToast('已下載備份檔，可存到雲端硬碟保存');
+}
+
+function validateAndApplyBackup(rawText) {
+  try {
+    const parsed = JSON.parse((rawText || '').trim());
+    if (!parsed || !Array.isArray(parsed.cards) || !Array.isArray(parsed.trips)) {
+      showToast('備份內容格式不正確，請確認是否完整複製或選對檔案');
+      return false;
+    }
+    openConfirmModal(
+      '確認還原備份',
+      '還原後將會覆蓋目前手機裡的旅程、卡片與記帳資料，確定要還原嗎？',
+      () => {
+        state = {
+          ...state,
+          ...parsed,
+          cards: Array.isArray(parsed.cards) ? parsed.cards : [],
+          trips: Array.isArray(parsed.trips) ? parsed.trips : [],
+          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+          repayments: Array.isArray(parsed.repayments) ? parsed.repayments : []
+        };
+        sortTripsNewestFirst();
+        if (state.trips.length > 0 && !state.trips.find(t => t.id === state.selectedTripId)) {
+          state.selectedTripId = state.trips[0].id;
+        }
+        saveState();
+        renderTracker();
+        renderCards();
+        closeModal('paste-restore-modal');
+        showToast('已成功還原所有備份資料');
+      }
+    );
+    return true;
+  } catch {
+    showToast('備份內容無法辨識，請確認文字是否完整沒有缺漏');
+    return false;
+  }
 }
 
 function importData(event) {
@@ -2610,22 +2701,47 @@ function importData(event) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
-    try {
-      const parsed = JSON.parse(reader.result);
-      if (parsed && Array.isArray(parsed.cards) && Array.isArray(parsed.trips)) {
-        state = { ...state, ...parsed };
-        saveState();
-        renderTracker();
-        renderCards();
-        showToast('已成功匯入備份');
-      } else {
-        showToast('備份檔案格式不正確');
-      }
-    } catch {
-      showToast('無法解析 JSON 檔案');
-    }
+    validateAndApplyBackup(reader.result);
   };
   reader.readAsText(file);
+}
+
+function copyBackupText() {
+  const text = JSON.stringify(state);
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  document.body.removeChild(ta);
+
+  if (ok) {
+    showToast('已複製備份文字，可直接貼到 LINE 記事本或 Google Keep 保存');
+  } else {
+    showToast('複製失敗，請改用「下載備份檔」');
+  }
+}
+
+function openPasteRestoreModal() {
+  document.getElementById('paste-restore-textarea').value = '';
+  document.getElementById('paste-restore-modal').classList.remove('hidden');
+}
+
+function confirmPasteRestore() {
+  const raw = document.getElementById('paste-restore-textarea').value;
+  if (!raw.trim()) {
+    showToast('請先貼上備份文字');
+    return;
+  }
+  validateAndApplyBackup(raw);
 }
 
 function confirmClearAllData() {
