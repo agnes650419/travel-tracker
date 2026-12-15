@@ -1,0 +1,2657 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>信用卡回饋＋旅遊記帳（分享版）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-cream: #FDF8F2;
+      --card-warm: #FFFDF9;
+      --accent-pink: #F8D7E0;
+      --accent-peach: #FDE3CE;
+      --primary-coral: #E8745B;
+      --primary-coral-dark: #D45D44;
+      --text-main: #3A2E2B;
+      --text-muted: #7C6D68;
+      --border-soft: #F0E4D8;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .card-warm {
+      background-color: var(--card-warm);
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 2px 10px rgba(138, 102, 82, 0.04);
+    }
+    .btn-coral {
+      background-color: var(--primary-coral);
+      color: #FFFFFF;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn-coral:hover {
+      background-color: var(--primary-coral-dark);
+    }
+    .btn-coral:active {
+      transform: scale(0.98);
+    }
+    .text-coral {
+      color: var(--primary-coral);
+    }
+    .bg-coral {
+      background-color: var(--primary-coral);
+    }
+    /* Custom scrollbar for horizontal chips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Modal backdrop */
+    .modal-backdrop {
+      background-color: rgba(58, 46, 43, 0.45);
+      backdrop-filter: blur(2px);
+    }
+    /* Smooth details/accordion */
+    details > summary {
+      list-style: none;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- Top Header & Two-Tab Navigation -->
+  <header class="sticky top-0 z-30 bg-[#FDF8F2]/95 backdrop-blur-md border-b border-[#F0E4D8]">
+    <div class="max-w-2xl mx-auto px-4 pt-3 pb-2">
+      <div class="flex items-center justify-between mb-2.5">
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-[#3A2E2B] flex items-center gap-1.5">
+            <span>✈️</span> 信用卡回饋＋旅遊記帳
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FDE3CE] text-[#B85038]">分享版</span>
+          </h1>
+        </div>
+        <div class="text-[11px] text-[#7C6D68]" id="save-indicator">已自動儲存</div>
+      </div>
+
+      <!-- ONLY TWO TABS -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#F4EAE0]">
+        <button id="tab-btn-tracker" onclick="switchTab('tracker')"
+          class="py-2 rounded-xl text-sm font-bold transition-all bg-[#FFFDF9] text-[#E8745B] shadow-sm">
+          1. 記帳統計
+        </button>
+        <button id="tab-btn-cards" onclick="switchTab('cards')"
+          class="py-2 rounded-xl text-sm font-bold transition-all text-[#7C6D68] hover:text-[#3A2E2B]">
+          2. 信用卡對照
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-2xl mx-auto px-3.5 pt-3 space-y-4">
+
+    <!-- ==================== TAB 1: 記帳統計 ==================== -->
+    <section id="view-tracker" class="space-y-4">
+
+      <!-- 1. 搜尋列 (Trip Selector + Search + Action Buttons) -->
+      <div class="card-warm rounded-2xl p-3.5 space-y-3">
+        <!-- Trip Selector Row -->
+        <div class="flex items-center gap-2">
+          <div class="flex-1 min-w-0">
+            <select id="trip-select" onchange="onSelectTrip(this.value)"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm font-bold text-[#3A2E2B] focus:outline-none focus:border-[#E8745B]">
+              <option value="">尚未建立旅程</option>
+            </select>
+          </div>
+          <button onclick="openTripModal()" title="新增旅程"
+            class="shrink-0 px-3 py-2 rounded-xl bg-[#FDE3CE] text-[#B85038] text-xs font-bold hover:bg-[#FBD4B4]">
+            ＋旅程
+          </button>
+          <button id="btn-edit-trip" onclick="openTripModal(state.selectedTripId)" title="編輯目前旅程"
+            class="hidden shrink-0 px-2.5 py-2 rounded-xl bg-[#F4EAE0] text-[#7C6D68] text-xs font-semibold hover:bg-[#EAE0D5]">
+            編輯
+          </button>
+        </div>
+
+        <!-- Empty Trip Prompt -->
+        <div id="empty-trip-banner" class="hidden rounded-xl bg-[#FFF5EC] border border-[#FDE3CE] p-3 text-center space-y-2">
+          <p class="text-xs text-[#7C6D68]">歡迎使用空白分享版！請先建立您的第一趟旅程，即可開始記帳。</p>
+          <button onclick="openTripModal()" class="btn-coral px-4 py-2 rounded-xl text-xs font-bold">
+            ＋ 建立第一趟旅程
+          </button>
+        </div>
+
+        <!-- Search + Quick Actions -->
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <input type="text" id="expense-search" oninput="renderTracker()"
+              placeholder="搜尋店名、分類、平台、卡片、備註..."
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl pl-8 pr-3 py-2 text-sm focus:outline-none focus:border-[#E8745B]" />
+            <span class="absolute left-2.5 top-2.5 text-xs text-[#9C8B84]">🔍</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="openExpenseModal()"
+            class="btn-coral py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm">
+            <span>＋</span> 新增記帳
+          </button>
+          <button onclick="triggerReceiptUpload()"
+            class="py-2.5 rounded-xl text-sm font-bold bg-[#F8D7E0] text-[#8F3A52] hover:bg-[#F4C4D1] flex items-center justify-center gap-1.5 transition-colors">
+            <span>📷</span> 拍照辨識收據
+          </button>
+          <input type="file" id="receipt-file-input" accept="image/*" capture="environment" class="hidden" onchange="handleReceiptFile(event)" />
+        </div>
+      </div>
+
+      <!-- 2. 上限面板 (Cap Progress Panel) -->
+      <div class="card-warm rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-[#3A2E2B] flex items-center gap-1.5">
+            <span>🎯</span> 回饋上限面板
+          </h2>
+          <div class="flex items-center gap-1.5">
+            <label for="cap-month-input" class="text-[11px] text-[#7C6D68]">刷卡月份</label>
+            <input type="month" id="cap-month-input" onchange="onChangeCapMonth(this.value)"
+              class="bg-[#FDF8F2] border border-[#E8D9CB] rounded-lg px-2 py-1 text-xs font-semibold text-[#3A2E2B] focus:outline-none focus:border-[#E8745B]" />
+          </div>
+        </div>
+        <div id="cap-panel-list" class="space-y-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- 3. 記帳明細 (Collapsible Expense List) -->
+      <div class="card-warm rounded-2xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h2 class="text-sm font-bold text-[#3A2E2B] flex items-center gap-1.5">
+            <span>🧾</span> 記帳明細
+            <span id="expense-count-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F4EAE0] text-[#7C6D68]">0 筆</span>
+          </h2>
+          <div class="flex items-center gap-1 bg-[#F4EAE0] p-0.5 rounded-xl text-xs">
+            <button id="group-by-date-btn" onclick="setGroupBy('date')"
+              class="px-2.5 py-1 rounded-lg font-bold bg-[#FFFDF9] text-[#E8745B] shadow-sm">依日期</button>
+            <button id="group-by-cat-btn" onclick="setGroupBy('category')"
+              class="px-2.5 py-1 rounded-lg font-semibold text-[#7C6D68]">依分類</button>
+          </div>
+        </div>
+
+        <div id="expense-list-container" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- 4. 「我先出／我應收／我賺到」 (Core 3-Number Summary) -->
+      <div class="card-warm rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-[#3A2E2B]">💰 本趟核心統計</h2>
+          <span class="text-[11px] text-[#7C6D68]">單位：台幣 (NT$)</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] p-2.5 text-center">
+            <div class="text-[11px] text-[#7C6D68] mb-1">我先出</div>
+            <div id="stat-my-paid" class="text-base sm:text-lg font-bold tabular-nums text-[#3A2E2B]">0</div>
+          </div>
+          <div class="rounded-xl bg-[#FFF3EB] border border-[#FDE3CE] p-2.5 text-center">
+            <div class="text-[11px] text-[#B85038] mb-1">我應收</div>
+            <div id="stat-receivable" class="text-base sm:text-lg font-bold tabular-nums text-[#E8745B]">0</div>
+          </div>
+          <div class="rounded-xl bg-[#FDF0F4] border border-[#F8D7E0] p-2.5 text-center">
+            <div class="text-[11px] text-[#9E3E59] mb-1">我賺到</div>
+            <div id="stat-earned" class="text-base sm:text-lg font-bold tabular-nums text-[#E8745B]">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. 更多統計 (Collapsible Secondary Stats, Repayments, Backup) -->
+      <div class="card-warm rounded-2xl overflow-hidden">
+        <details id="more-stats-details">
+          <summary class="p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-[#FAF3EC]">
+            <span class="text-sm font-bold text-[#3A2E2B] flex items-center gap-1.5">
+              <span>📊</span> 更多統計、還款記錄與備份
+            </span>
+            <span class="text-xs text-[#7C6D68]">點擊展開 ▾</span>
+          </summary>
+
+          <div class="px-3.5 pb-4 pt-1 space-y-4 border-t border-[#F0E4D8]">
+            <!-- 行前 vs 旅遊期間統計 -->
+            <div class="space-y-2 pt-2">
+              <h3 class="text-xs font-bold text-[#7C6D68]">行前支出 vs 旅遊期間支出</h3>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="rounded-xl bg-[#FDF8F2] p-2.5 border border-[#F0E4D8] space-y-1">
+                  <div class="font-bold text-[#3A2E2B]">行前支出</div>
+                  <div class="flex justify-between tabular-nums">
+                    <span class="text-[#7C6D68]">總金額</span>
+                    <span id="stat-pretrip-total" class="font-bold">NT$ 0</span>
+                  </div>
+                  <div class="flex justify-between tabular-nums">
+                    <span class="text-[#7C6D68]">筆數</span>
+                    <span id="stat-pretrip-count">0 筆</span>
+                  </div>
+                </div>
+                <div class="rounded-xl bg-[#FDF8F2] p-2.5 border border-[#F0E4D8] space-y-1">
+                  <div class="font-bold text-[#3A2E2B]">旅遊期間支出</div>
+                  <div class="flex justify-between tabular-nums">
+                    <span class="text-[#7C6D68]">總金額</span>
+                    <span id="stat-during-total" class="font-bold">NT$ 0</span>
+                  </div>
+                  <div class="flex justify-between tabular-nums">
+                    <span class="text-[#7C6D68]">筆數</span>
+                    <span id="stat-during-count">0 筆</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 分類統計 -->
+            <div class="space-y-2">
+              <h3 class="text-xs font-bold text-[#7C6D68]">各分類支出統計</h3>
+              <div id="category-stats-list" class="space-y-1.5 text-xs"></div>
+            </div>
+
+            <!-- 還款記錄管理 -->
+            <div class="space-y-2.5 pt-2 border-t border-[#F0E4D8]">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold text-[#3A2E2B]">🤝 還款記錄與欠款狀態</h3>
+                <button onclick="openRepaymentModal()"
+                  class="px-2.5 py-1 rounded-lg bg-[#FDE3CE] text-[#B85038] text-xs font-bold hover:bg-[#FBD4B4]">
+                  ＋ 記還款
+                </button>
+              </div>
+              <!-- Summary Bar -->
+              <div class="rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] p-2.5 space-y-1.5 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-[#7C6D68]">原本共欠</span>
+                  <span id="repay-orig-owe" class="font-bold tabular-nums">NT$ 0</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[#7C6D68]">已還金額</span>
+                  <span id="repay-paid" class="font-bold tabular-nums text-emerald-700">NT$ 0</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[#7C6D68]">尚未還款</span>
+                  <div class="flex items-center gap-2">
+                    <span id="repay-unpaid" class="font-bold tabular-nums text-[#E8745B]">NT$ 0</span>
+                    <span id="repay-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F4EAE0] text-[#7C6D68]">無欠款</span>
+                  </div>
+                </div>
+                <div class="pt-1 flex justify-end">
+                  <button id="btn-settle-all" onclick="settleAllRepayment()"
+                    class="hidden px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700">
+                    ✓ 一次結清剩餘欠款
+                  </button>
+                </div>
+              </div>
+              <div id="repayment-list" class="space-y-1.5"></div>
+            </div>
+
+            <!-- 資料備份與還原 -->
+            <div class="space-y-2 pt-2 border-t border-[#F0E4D8]">
+              <h3 class="text-xs font-bold text-[#7C6D68]">💾 資料備份 / 還原 / 重置</h3>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="exportData()" class="px-3 py-1.5 rounded-xl bg-[#F4EAE0] text-[#3A2E2B] text-xs font-semibold hover:bg-[#EAE0D5]">
+                  匯出 JSON
+                </button>
+                <button onclick="document.getElementById('import-file-input').click()" class="px-3 py-1.5 rounded-xl bg-[#F4EAE0] text-[#3A2E2B] text-xs font-semibold hover:bg-[#EAE0D5]">
+                  匯入 JSON
+                </button>
+                <input type="file" id="import-file-input" accept=".json" class="hidden" onchange="importData(event)" />
+                <button onclick="confirmClearAllData()" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 ml-auto">
+                  清空全部資料
+                </button>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 信用卡對照 ==================== -->
+    <section id="view-cards" class="hidden space-y-4">
+
+      <!-- Top Actions & Reminder -->
+      <div class="card-warm rounded-2xl p-3.5 space-y-2.5">
+        <div class="rounded-xl bg-[#FFF5EC] border border-[#FDE3CE] px-3 py-2 text-xs text-[#9C4A33] leading-relaxed">
+          ⚠️ <strong>提醒：</strong>各銀行信用卡回饋每季可能變動，帶入後請務必對照官方公告確認。本工具<strong>不記錄卡號、到期日與驗證碼</strong>，請安心使用。
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="openCardLibraryModal()"
+            class="btn-coral py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm">
+            <span>📚</span> 常見卡片庫帶入
+          </button>
+          <button onclick="openCustomCardModal()"
+            class="py-2.5 rounded-xl text-sm font-bold bg-[#FDE3CE] text-[#B85038] hover:bg-[#FBD4B4] flex items-center justify-center gap-1.5">
+            <span>＋</span> 自行新增卡片
+          </button>
+        </div>
+      </div>
+
+      <!-- My Cards List -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-sm font-bold text-[#3A2E2B]">我的信用卡清單</h2>
+          <span id="my-cards-count" class="text-xs text-[#7C6D68]">0 張</span>
+        </div>
+        <div id="my-cards-list" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-[#3A2E2B] text-white text-xs font-semibold shadow-lg transition-all">
+  </div>
+
+  <!-- Confirm Dialog Modal (No native confirm/alert) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="card-warm rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold text-[#3A2E2B]">確認操作</h3>
+      <p id="confirm-message" class="text-xs text-[#7C6D68] leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-[#F4EAE0] text-[#3A2E2B] text-xs font-bold">取消</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trip Modal -->
+  <div id="trip-modal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="card-warm rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="trip-modal-title" class="text-base font-bold text-[#3A2E2B]">新增旅程</h3>
+        <button onclick="closeModal('trip-modal')" class="text-[#7C6D68] text-lg font-bold px-2">✕</button>
+      </div>
+      <input type="hidden" id="trip-id-input" />
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-[#3A2E2B] mb-1">旅程名稱 *</label>
+          <input type="text" id="trip-name-input" placeholder="例如：2026 東京賞櫻五日遊"
+            class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#E8745B]" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-[#3A2E2B] mb-1">出發日</label>
+            <input type="date" id="trip-start-input"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#E8745B]" />
+          </div>
+          <div>
+            <label class="block font-bold text-[#3A2E2B] mb-1">回程日</label>
+            <input type="date" id="trip-end-input"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#E8745B]" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-[#3A2E2B] mb-1">預設消費幣別</label>
+          <select id="trip-currency-input" class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2.5 text-sm">
+            <option value="TWD">TWD (台幣)</option>
+            <option value="JPY">JPY (日圓)</option>
+            <option value="KRW">KRW (韓元)</option>
+            <option value="USD">USD (美元)</option>
+            <option value="EUR">EUR (歐元)</option>
+            <option value="GBP">GBP (英鎊)</option>
+            <option value="THB">THB (泰銖)</option>
+            <option value="HKD">HKD (港幣)</option>
+            <option value="SGD">SGD (新幣)</option>
+            <option value="AUD">AUD (澳幣)</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <button id="trip-delete-btn" onclick="deleteCurrentTrip()" class="hidden px-3 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold">
+          刪除旅程
+        </button>
+        <div class="flex gap-2 ml-auto">
+          <button onclick="closeModal('trip-modal')" class="px-4 py-2.5 rounded-xl bg-[#F4EAE0] text-[#3A2E2B] text-xs font-bold">取消</button>
+          <button onclick="saveTrip()" class="btn-coral px-5 py-2.5 rounded-xl text-xs font-bold">儲存旅程</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Expense Modal -->
+  <div id="expense-modal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="card-warm rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 space-y-3.5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between sticky top-0 bg-[#FFFDF9] pb-2 border-b border-[#F0E4D8] z-10">
+        <h3 id="expense-modal-title" class="text-base font-bold text-[#3A2E2B]">新增記帳</h3>
+        <button onclick="closeModal('expense-modal')" class="text-[#7C6D68] text-lg font-bold px-2">✕</button>
+      </div>
+
+      <!-- OCR Draft Banner -->
+      <div id="ocr-draft-banner" class="hidden rounded-xl bg-[#FDF0F4] border border-[#F8D7E0] p-3 text-xs text-[#8F3A52] space-y-1">
+        <div class="font-bold">📷 收據辨識草稿（尚未儲存）</div>
+        <p>已自動將店名與品項翻譯為中文，請確認下方卡片、回饋規則、旅程、分帳與手續費後再點擊「確認儲存」。</p>
+      </div>
+
+      <!-- OCR Loading -->
+      <div id="ocr-loading-banner" class="hidden rounded-xl bg-[#FFF5EC] border border-[#FDE3CE] p-4 text-center space-y-2">
+        <div class="inline-block w-5 h-5 border-2 border-[#E8745B] border-t-transparent rounded-full animate-spin"></div>
+        <div class="text-xs font-bold text-[#B85038]">正在辨識收據並翻譯成中文，請稍候...</div>
+      </div>
+
+      <input type="hidden" id="exp-id" />
+
+      <div class="space-y-3 text-xs">
+        <!-- Row 1: Date & Phase -->
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-[#3A2E2B] mb-1">消費日期 *</label>
+            <input type="date" id="exp-date"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#E8745B]" />
+          </div>
+          <div>
+            <label class="block font-bold text-[#3A2E2B] mb-1">支出階段</label>
+            <select id="exp-phase" class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm">
+              <option value="during">旅遊期間支出</option>
+              <option value="pretrip">行前支出</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Row 2: Category & Platform -->
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-[#3A2E2B] mb-1">費用分類 *</label>
+            <select id="exp-category" onchange="onExpenseCategoryChange()"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm">
+              <option value="住宿">住宿</option>
+              <option value="機票">機票</option>
+              <option value="交通">交通</option>
+              <option value="租車油資 ETC">租車油資 ETC</option>
+              <option value="餐飲" selected>餐飲</option>
+              <option value="購物">購物</option>
+              <option value="小物">小物</option>
+              <option value="門票活動">門票活動</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div id="exp-platform-wrap" class="hidden">
+            <label class="block font-bold text-[#3A2E2B] mb-1">訂購平台（選填）</label>
+            <select id="exp-platform" onchange="onPlatformChange()"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm">
+            </select>
+          </div>
+        </div>
+
+        <div id="exp-platform-custom-wrap" class="hidden">
+          <input type="text" id="exp-platform-custom" placeholder="請輸入其他平台名稱"
+            class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm" />
+        </div>
+
+        <!-- Accommodation Extra -->
+        <div id="exp-hotel-wrap" class="hidden rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] p-2.5 space-y-2">
+          <div class="font-bold text-[#3A2E2B]">🏨 住宿付款階段</div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="exp-hotel-stage" class="bg-white border border-[#E8D9CB] rounded-lg px-2.5 py-1.5 text-xs">
+              <option value="全額">全額付款</option>
+              <option value="預付">預付訂金</option>
+              <option value="付尾款">付尾款</option>
+            </select>
+            <input type="text" id="exp-hotel-ref" placeholder="訂房編號/備註（選填）"
+              class="bg-white border border-[#E8D9CB] rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+
+        <!-- Row 3: Store / Title -->
+        <div>
+          <label class="block font-bold text-[#3A2E2B] mb-1">店名 / 項目 *</label>
+          <input type="text" id="exp-title" placeholder="例如：一蘭拉麵、成田特快、唐吉訶德"
+            class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#E8745B]" />
+        </div>
+
+        <!-- Row 4: Payment Method -->
+        <div class="space-y-1.5">
+          <label class="block font-bold text-[#3A2E2B]">付款方式 *</label>
+          <select id="exp-payment" onchange="onPaymentMethodChange()"
+            class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm font-semibold">
+          </select>
+          <div id="no-card-hint" class="hidden rounded-xl bg-[#FFF5EC] border border-[#FDE3CE] px-3 py-2 text-[11px] text-[#B85038]">
+            還沒有信用卡：先到「信用卡對照」新增卡片，新增後會出現在這裡；現金／轉帳可直接記。
+          </div>
+        </div>
+
+        <!-- Credit Card Specific: Reward Rule & Dual Currency -->
+        <div id="exp-card-fields" class="hidden space-y-2 rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] p-3">
+          <div>
+            <label class="block font-bold text-[#3A2E2B] mb-1">套用回饋規則</label>
+            <select id="exp-rule" class="w-full bg-white border border-[#E8D9CB] rounded-xl px-3 py-2 text-xs">
+            </select>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-[#3A2E2B] cursor-pointer pt-0.5">
+            <input type="checkbox" id="exp-dual-currency" onchange="onDualCurrencyToggle()" class="rounded accent-[#E8745B]" />
+            <span>雙幣卡外幣帳戶扣款（外幣為實際扣款，台幣僅作參考非必填）</span>
+          </label>
+        </div>
+
+        <!-- Currency & Amounts -->
+        <div class="rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] p-3 space-y-2.5">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-bold text-[#3A2E2B] mb-1">消費幣別</label>
+              <select id="exp-currency" onchange="onExpenseCurrencyChange()"
+                class="w-full bg-white border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm">
+                <option value="TWD">TWD (台幣)</option>
+                <option value="JPY">JPY (日圓)</option>
+                <option value="KRW">KRW (韓元)</option>
+                <option value="USD">USD (美元)</option>
+                <option value="EUR">EUR (歐元)</option>
+                <option value="GBP">GBP (英鎊)</option>
+                <option value="THB">THB (泰銖)</option>
+                <option value="HKD">HKD (港幣)</option>
+                <option value="SGD">SGD (新幣)</option>
+                <option value="AUD">AUD (澳幣)</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div id="exp-foreign-amount-wrap" class="hidden">
+              <label class="block font-bold text-[#3A2E2B] mb-1">外幣金額</label>
+              <input type="number" step="any" id="exp-foreign-amount" oninput="updateExpensePreview()" placeholder="0"
+                class="w-full bg-white border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm tabular-nums" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label id="exp-twd-label" class="block font-bold text-[#3A2E2B] mb-1">台幣金額 *</label>
+              <input type="number" step="1" id="exp-twd-amount" oninput="updateExpensePreview()" placeholder="例如 39000"
+                class="w-full bg-white border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm font-bold tabular-nums focus:outline-none focus:border-[#E8745B]" />
+            </div>
+            <div id="exp-fee-wrap">
+              <label class="block font-bold text-[#3A2E2B] mb-1">海外手續費 (%)</label>
+              <input type="number" step="0.1" min="0" id="exp-fee-rate" value="0" oninput="updateExpensePreview()"
+                class="w-full bg-white border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm tabular-nums" />
+            </div>
+          </div>
+          <div id="exp-fee-note" class="text-[11px] text-[#7C6D68]">※ 海外手續費可改為 0，手續費不產生信用卡回饋。</div>
+        </div>
+
+        <!-- Splitting (分帳) -->
+        <div class="rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] p-3 space-y-2">
+          <div class="font-bold text-[#3A2E2B]">👥 分帳設定（回饋歸刷卡人，欠款含手續費）</div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="exp-split-mode" onchange="onSplitModeChange()"
+              class="bg-white border border-[#E8D9CB] rounded-xl px-2.5 py-2 text-xs font-semibold">
+              <option value="none">不需分帳（我獨付）</option>
+              <option value="equal">平均分帳（含我）</option>
+              <option value="exclude_me">不含我（全幫別人墊）</option>
+            </select>
+            <div id="exp-split-count-wrap" class="hidden flex items-center gap-1.5">
+              <input type="number" min="1" step="1" id="exp-split-count" value="2" oninput="updateExpensePreview()"
+                class="w-full bg-white border border-[#E8D9CB] rounded-xl px-2.5 py-2 text-xs font-bold tabular-nums" />
+              <span class="shrink-0 text-xs text-[#7C6D68]">人</span>
+            </div>
+          </div>
+          <div id="exp-split-preview" class="hidden text-[11px] text-[#B85038] font-semibold"></div>
+        </div>
+
+        <!-- Collapsible: 優惠券折抵 & 點數扣抵 -->
+        <details class="rounded-xl bg-[#FDF8F2] border border-[#F0E4D8]">
+          <summary class="px-3 py-2.5 font-bold text-[#3A2E2B] cursor-pointer flex justify-between items-center">
+            <span>🎟️ 優惠券折抵 / 點數扣抵（選填）</span>
+            <span class="text-[#7C6D68] text-[11px]">展開 ▾</span>
+          </summary>
+          <div class="px-3 pb-3 pt-1 space-y-2.5 border-t border-[#F0E4D8]">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[#7C6D68] mb-1">原價 (TWD)</label>
+                <input type="number" id="exp-orig-price" oninput="calcCouponNet()" placeholder="選填"
+                  class="w-full bg-white border border-[#E8D9CB] rounded-lg px-2.5 py-1.5 text-xs tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-[#7C6D68] mb-1">優惠券折抵 (TWD)</label>
+                <input type="number" id="exp-coupon-discount" oninput="calcCouponNet()" placeholder="0"
+                  class="w-full bg-white border border-[#E8D9CB] rounded-lg px-2.5 py-1.5 text-xs tabular-nums" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[#7C6D68] mb-1">點數扣抵金額 (TWD，不計回饋與手續費)</label>
+              <input type="number" id="exp-points-deduct" oninput="updateExpensePreview()" placeholder="0"
+                class="w-full bg-white border border-[#E8D9CB] rounded-lg px-2.5 py-1.5 text-xs tabular-nums" />
+            </div>
+          </div>
+        </details>
+
+        <!-- Collapsible: 退稅 -->
+        <details id="exp-tax-details" class="rounded-xl bg-[#FDF8F2] border border-[#F0E4D8]">
+          <summary class="px-3 py-2.5 font-bold text-[#3A2E2B] cursor-pointer flex justify-between items-center">
+            <span>🧾 退稅記錄（選填）</span>
+            <span class="text-[#7C6D68] text-[11px]">展開 ▾</span>
+          </summary>
+          <div class="px-3 pb-3 pt-1 space-y-2.5 border-t border-[#F0E4D8]">
+            <div>
+              <label class="block text-[#7C6D68] mb-1">退稅方式</label>
+              <select id="exp-tax-method" onchange="onTaxMethodChange()"
+                class="w-full bg-white border border-[#E8D9CB] rounded-lg px-2.5 py-1.5 text-xs">
+                <option value="none">無退稅</option>
+                <option value="instant">即時退稅／結帳直接扣稅</option>
+                <option value="airport">機場退稅</option>
+                <option value="downtown">市區退稅</option>
+              </select>
+              <div id="tax-downtown-note" class="hidden mt-1 text-[11px] text-[#B85038] bg-[#FFF5EC] p-2 rounded-lg">
+                ℹ️ 市區退稅：在市區退稅機或櫃台先領、出境仍需海關確認。
+              </div>
+            </div>
+            <div id="exp-tax-fields" class="hidden space-y-2">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[#7C6D68] mb-1">含稅原金額</label>
+                  <input type="number" id="exp-tax-gross" placeholder="0"
+                    class="w-full bg-white border border-[#E8D9CB] rounded-lg px-2.5 py-1.5 text-xs tabular-nums" />
+                </div>
+                <div>
+                  <label class="block text-[#7C6D68] mb-1">應退稅額</label>
+                  <input type="number" id="exp-tax-expected" oninput="calcTaxFromExpectedOrFee()" placeholder="例如 600"
+                    class="w-full bg-white border border-[#E8D9CB] rounded-lg px-2.5 py-1.5 text-xs tabular-nums" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[#7C6D68] mb-1">退稅手續費 (可為 0)</label>
+                  <input type="number" id="exp-tax-fee" oninput="calcTaxFromExpectedOrFee()" placeholder="例如 100"
+                    class="w-full bg-white border border-[#E8D9CB] rounded-lg px-2.5 py-1.5 text-xs tabular-nums" />
+                </div>
+                <div>
+                  <label class="block font-bold text-[#E8745B] mb-1">實退金額（自動計算/可反推）</label>
+                  <input type="number" id="exp-tax-actual" oninput="calcTaxFeeFromActual()" placeholder="例如 500"
+                    class="w-full bg-white border border-[#E8745B] rounded-lg px-2.5 py-1.5 text-xs font-bold tabular-nums" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[#7C6D68] mb-1">退回卡片 / 帳戶</label>
+                <input type="text" id="exp-tax-target" placeholder="例如：原刷卡信用卡 / 現金"
+                  class="w-full bg-white border border-[#E8D9CB] rounded-lg px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- Note -->
+        <div>
+          <label class="block font-bold text-[#3A2E2B] mb-1">備註（選填）</label>
+          <input type="text" id="exp-note" placeholder="簡短備註..."
+            class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-[#F0E4D8]">
+        <button onclick="closeModal('expense-modal')" class="px-4 py-2.5 rounded-xl bg-[#F4EAE0] text-[#3A2E2B] text-xs font-bold">取消</button>
+        <button onclick="saveExpense()" class="btn-coral px-5 py-2.5 rounded-xl text-xs font-bold">確認儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Refund / Cancellation Modal -->
+  <div id="refund-modal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="card-warm rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-[#3A2E2B]">↩️ 退款 / 退票記錄</h3>
+        <button onclick="closeModal('refund-modal')" class="text-[#7C6D68] text-lg font-bold px-2">✕</button>
+      </div>
+      <p class="text-[11px] text-[#7C6D68]">退款不會刪除原筆消費，將自動調整帳單、分帳與回饋統計。</p>
+      <input type="hidden" id="refund-exp-id" />
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold mb-1">退款類型</label>
+            <select id="refund-type" class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-xs">
+              <option value="partial">部分退款</option>
+              <option value="full">全額退款</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">退款金額 (TWD)</label>
+            <input type="number" id="refund-amount" placeholder="0"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-xs font-bold tabular-nums" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold mb-1">退款人數（選填）</label>
+            <input type="number" min="0" id="refund-people" placeholder="0"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-xs tabular-nums" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">回饋扣回 (TWD/點)</label>
+            <input type="number" id="refund-clawback" placeholder="0"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-xs tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">海外手續費退還狀態</label>
+          <select id="refund-fee-status" class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-xs">
+            <option value="待確認">待確認</option>
+            <option value="未退">未退</option>
+            <option value="有退">有退</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">備註</label>
+          <input type="text" id="refund-note" placeholder="例如：飯店免費取消"
+            class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-xs" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('refund-modal')" class="px-4 py-2 rounded-xl bg-[#F4EAE0] text-[#3A2E2B] text-xs font-bold">取消</button>
+        <button onclick="saveRefund()" class="btn-coral px-5 py-2 rounded-xl text-xs font-bold">儲存退款</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Repayment Modal -->
+  <div id="repayment-modal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="card-warm rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-[#3A2E2B]">🤝 新增還款記錄</h3>
+        <button onclick="closeModal('repayment-modal')" class="text-[#7C6D68] text-lg font-bold px-2">✕</button>
+      </div>
+      <p class="text-[11px] text-[#7C6D68]">還款只會扣減欠款，不算收入，也不影響回饋與刷卡總額。</p>
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold mb-1">還款人 *</label>
+            <input type="text" id="repay-payer" placeholder="例如：小明"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">還款金額 (TWD) *</label>
+            <input type="number" step="1" id="repay-amount" placeholder="0"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm font-bold tabular-nums" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold mb-1">還款日期</label>
+            <input type="date" id="repay-date"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">還款方式</label>
+            <select id="repay-method" class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm">
+              <option value="轉帳">轉帳</option>
+              <option value="現金">現金</option>
+              <option value="LINE Pay">LINE Pay</option>
+              <option value="街口支付">街口支付</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">備註</label>
+          <input type="text" id="repay-note" placeholder="選填"
+            class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('repayment-modal')" class="px-4 py-2 rounded-xl bg-[#F4EAE0] text-[#3A2E2B] text-xs font-bold">取消</button>
+        <button onclick="saveRepayment()" class="btn-coral px-5 py-2 rounded-xl text-xs font-bold">儲存還款</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card Library Modal -->
+  <div id="library-modal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="card-warm rounded-t-3xl sm:rounded-2xl max-w-xl w-full p-5 space-y-3 max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <h3 class="text-base font-bold text-[#3A2E2B]">📚 台灣常見信用卡庫</h3>
+        <button onclick="closeModal('library-modal')" class="text-[#7C6D68] text-lg font-bold px-2">✕</button>
+      </div>
+
+      <div class="rounded-xl bg-[#FFF5EC] border border-[#FDE3CE] px-3 py-2 text-[11px] text-[#9C4A33] shrink-0">
+        各銀行信用卡回饋每季可能變動，帶入後請務必對照官方公告確認。
+      </div>
+
+      <!-- Search & Bank Chips -->
+      <div class="space-y-2 shrink-0">
+        <input type="text" id="lib-search" oninput="renderCardLibrary()" placeholder="搜尋銀行或卡名（如 CUBE、UNICARD、J卡）..."
+          class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#E8745B]" />
+        <div id="lib-bank-chips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- Library List or Preview -->
+      <div id="lib-content" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- Custom / Edit Card Modal -->
+  <div id="card-modal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="card-warm rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 space-y-3.5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between sticky top-0 bg-[#FFFDF9] pb-2 border-b border-[#F0E4D8] z-10">
+        <h3 id="card-modal-title" class="text-base font-bold text-[#3A2E2B]">自行新增信用卡</h3>
+        <button onclick="closeModal('card-modal')" class="text-[#7C6D68] text-lg font-bold px-2">✕</button>
+      </div>
+      <input type="hidden" id="card-edit-id" />
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold mb-1">發卡銀行 *</label>
+            <input type="text" id="card-bank" placeholder="例如：國泰世華"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">卡片名稱 *</label>
+            <input type="text" id="card-name" placeholder="例如：CUBE 卡"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold mb-1">結帳日（每月幾號）</label>
+            <input type="number" min="1" max="31" id="card-stmt-day" placeholder="例如：15"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">繳款日（每月幾號）</label>
+            <input type="number" min="1" max="31" id="card-due-day" placeholder="例如：3"
+              class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">固定刷法（簡短提醒）</label>
+          <input type="text" id="card-usage" placeholder="例如：日本實體 / 切趣旅行 / 綁 Apple Pay"
+            class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div class="flex flex-wrap gap-4">
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="card-is-dual" class="rounded accent-[#E8745B]" />
+            <span>雙幣卡</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer text-red-600 font-semibold">
+            <input type="checkbox" id="card-exclude-eu" class="rounded accent-red-600" />
+            <span>⚠️ 歐洲實體商店不回饋</span>
+          </label>
+        </div>
+
+        <!-- Rules Editor -->
+        <div class="space-y-2 pt-2 border-t border-[#F0E4D8]">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[#3A2E2B]">回饋規則明細</span>
+            <button type="button" onclick="addCardRuleRow()"
+              class="px-2.5 py-1 rounded-lg bg-[#FDE3CE] text-[#B85038] text-[11px] font-bold">
+              ＋ 新增規則
+            </button>
+          </div>
+          <div id="card-rules-editor" class="space-y-2"></div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-[#F0E4D8]">
+        <button onclick="closeModal('card-modal')" class="px-4 py-2.5 rounded-xl bg-[#F4EAE0] text-[#3A2E2B] text-xs font-bold">取消</button>
+        <button onclick="saveCustomCard()" class="btn-coral px-5 py-2.5 rounded-xl text-xs font-bold">儲存卡片</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * 「信用卡回饋＋旅遊記帳」分享版 - Core Application Logic
+ * ============================================================================
+ */
+
+const STORAGE_KEY = 'tw_card_travel_share_v1';
+
+// Platform options per category
+const PLATFORM_OPTIONS = {
+  '住宿': ['Booking.com', 'Agoda', 'Hotels.com', 'Expedia', 'Trip.com', 'Airbnb', '易遊網', '雄獅旅遊', '可樂旅遊', '東南旅遊', 'HafH', 'Klook', 'KKday', '飯店官網', '其他'],
+  '機票': ['航空公司官網', 'Trip.com', 'Expedia', '易遊網', '雄獅旅遊', '可樂旅遊', '東南旅遊', '鳳凰旅遊', '山富旅遊', 'Agoda', 'Skyscanner', 'Google Flights', '其他旅行社', '其他'],
+  '交通': ['Klook', 'KKday', 'Trip.com', '易遊網', '雄獅旅遊', 'GetYourGuide', 'Viator', '交通公司官網', '高鐵／台鐵', 'JR 官網', '租車公司官網', 'Rentalcars.com', '現場購票', '其他'],
+  '門票活動': ['Klook', 'KKday', 'Trip.com', 'GetYourGuide', 'Viator', '易遊網', 'Agoda', '官網直購', '現場購票', '其他']
+};
+
+// Category colors (light tint, alternating darker tint, left border color)
+const CATEGORY_STYLES = {
+  '住宿':       { bg1: '#FFF3EC', bg2: '#FDE8DA', border: '#E88B5A', badge: '#FDE3CE', text: '#A4491D' },
+  '機票':       { bg1: '#EFF6FF', bg2: '#E0EEFF', border: '#5B9BD5', badge: '#DBEAFE', text: '#1E5B94' },
+  '交通':       { bg1: '#F0FDF4', bg2: '#DCFCE7', border: '#4CAF7A', badge: '#D1FAE5', text: '#1F6E43' },
+  '租車油資 ETC': { bg1: '#F5F3FF', bg2: '#EAE4FF', border: '#8B74D6', badge: '#EDE9FE', text: '#563D9E' },
+  '餐飲':       { bg1: '#FDF2F5', bg2: '#FCE4EB', border: '#E0708F', badge: '#F8D7E0', text: '#993450' },
+  '購物':       { bg1: '#FEFCE8', bg2: '#FEF6C7', border: '#D9A82E', badge: '#FEF08A', text: '#85600B' },
+  '小物':       { bg1: '#FFF5F0', bg2: '#FEE8DC', border: '#E8745B', badge: '#FFD8CC', text: '#A33E29' },
+  '門票活動':   { bg1: '#ECFEFF', bg2: '#D8F8FC', border: '#38A3B8', badge: '#CFFAFE', text: '#166575' },
+  '其他':       { bg1: '#F7F5F2', bg2: '#ECE8E2', border: '#A3968D', badge: '#E8E2DC', text: '#574C45' }
+};
+
+// Taiwan Mainstream Credit Card Library
+const CARD_LIBRARY = [
+  {
+    id: 'ctbc_linepay', bank: '中國信託', name: 'LINE Pay 卡', isDual: false, excludeEU: false,
+    defaultUsage: '海外實體 / 指定通路', officialUrl: 'https://www.ctbcbank.com/',
+    period: '依官方最新公告（未確認，請以官方為準）', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'std', label: '基本／海外實體方案', defaultChecked: true, rules: [
+        { name: '國內一般消費', region: '國內', baseRate: 1, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '亞洲實體消費', region: '亞洲', baseRate: 2.8, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '海外其他地區實體', region: '海外其他地區', baseRate: 2.8, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'ctbc_uniopen', bank: '中國信託', name: 'UNIOPEN 聯名卡', isDual: false, excludeEU: false,
+    defaultUsage: '統一集團 / 海外消費', officialUrl: 'https://www.ctbcbank.com/',
+    period: '未確認，請以官方為準', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'std', label: '一般消費方案', defaultChecked: true, rules: [
+        { name: '國內一般消費', region: '國內', baseRate: 1, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '亞洲／海外消費', region: '亞洲', baseRate: 2, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '海外其他地區消費', region: '海外其他地區', baseRate: 2, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'cathay_cube', bank: '國泰世華', name: 'CUBE 卡', isDual: false, excludeEU: false,
+    defaultUsage: '依消費切換權益（趣旅行／樂饗購等）', officialUrl: 'https://www.cathaybk.com.tw/cathaybk/personal/product/credit-card/cards/cube/',
+    period: '依國泰世華每季權益公告（未確認，請以官方為準）', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'travel', label: '趣旅行（海外實體／航空／訂房）', defaultChecked: true, rules: [
+        { name: '趣旅行－亞洲實體／指定旅遊', region: '亞洲', baseRate: 0.3, bonusRate: 2.7, capType: '無上限', capAmount: 0, requirement: '需切換權益' },
+        { name: '趣旅行－海外其他地區實體', region: '海外其他地區', baseRate: 0.3, bonusRate: 2.7, capType: '無上限', capAmount: 0, requirement: '需切換權益' }
+      ]},
+      { id: 'dining', label: '樂饗購（國內餐飲／百貨）', defaultChecked: false, rules: [
+        { name: '樂饗購－國內指定通路', region: '國內', baseRate: 0.3, bonusRate: 2.7, capType: '無上限', capAmount: 0, requirement: '需切換權益' }
+      ]},
+      { id: 'digital', label: '玩數位（網購／串流）', defaultChecked: false, rules: [
+        { name: '玩數位－國內指定網購', region: '國內', baseRate: 0.3, bonusRate: 2.7, capType: '無上限', capAmount: 0, requirement: '需切換權益' }
+      ]},
+      { id: 'select', label: '集精選（超商／量販）', defaultChecked: false, rules: [
+        { name: '集精選－國內精選通路', region: '國內', baseRate: 0.3, bonusRate: 1.7, capType: '無上限', capAmount: 0, requirement: '需切換權益' }
+      ]}
+    ]
+  },
+  {
+    id: 'esun_unicard', bank: '玉山銀行', name: 'UNICARD', isDual: false, excludeEU: false,
+    defaultUsage: '百大特店 / 海外實體', officialUrl: 'https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/unicard',
+    period: '依玉山官方最新公告（未確認，請以官方為準）', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'simple', label: '簡單選（基本 1% + 加碼 2%）', defaultChecked: true, rules: [
+        { name: '簡單選－國內百大特店', region: '國內', baseRate: 1, bonusRate: 2, capType: '每月上限', capAmount: 500, requirement: '需切換權益' },
+        { name: '簡單選－亞洲實體', region: '亞洲', baseRate: 1, bonusRate: 2, capType: '每月上限', capAmount: 500, requirement: '需切換權益' },
+        { name: '簡單選－海外其他地區', region: '海外其他地區', baseRate: 1, bonusRate: 2, capType: '每月上限', capAmount: 500, requirement: '需切換權益' }
+      ]},
+      { id: 'any', label: '任意選（自選 8 家特店，加碼 2.5%）', defaultChecked: false, rules: [
+        { name: '任意選－指定特店', region: '國內', baseRate: 1, bonusRate: 2.5, capType: '每月上限', capAmount: 500, requirement: '需切換權益' }
+      ]},
+      { id: 'up', label: 'UP 選（訂閱制，加碼 3.5%）', defaultChecked: false, rules: [
+        { name: 'UP選－百大特店／海外', region: '亞洲', baseRate: 1, bonusRate: 3.5, capType: '每月上限', capAmount: 2000, requirement: '需切換權益' }
+      ]}
+    ]
+  },
+  {
+    id: 'esun_ubear', bank: '玉山銀行', name: 'U Bear 信用卡', isDual: false, excludeEU: true,
+    defaultUsage: '網購 / 行動支付', officialUrl: 'https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/u-bear',
+    period: '依玉山官方最新公告（未確認，請以官方為準）', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'std', label: '網購 3%（基本 1% + 加碼 2%）', defaultChecked: true, rules: [
+        { name: '國內指定網購／行動支付', region: '國內', baseRate: 1, bonusRate: 2, capType: '每期上限', capAmount: 200, requirement: '免登錄' },
+        { name: '亞洲一般消費', region: '亞洲', baseRate: 1, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '海外其他地區（歐洲實體排除）', region: '海外其他地區', baseRate: 1, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'esun_pi', bank: '玉山銀行', name: 'Pi 拍錢包信用卡（拍兔卡）', isDual: false, excludeEU: true,
+    defaultUsage: 'Pi 拍錢包 / 一般消費', officialUrl: 'https://www.esunbank.com/',
+    period: '未確認，請以官方為準', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'std', label: '一般消費方案', defaultChecked: true, rules: [
+        { name: '國內一般消費', region: '國內', baseRate: 1, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '亞洲一般消費', region: '亞洲', baseRate: 1, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '海外其他地區（歐洲實體排除）', region: '海外其他地區', baseRate: 1, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'esun_kumamon', bank: '玉山銀行', name: '熊本熊雙幣卡', isDual: true, excludeEU: true,
+    defaultUsage: '日本實體 / 雙幣日圓扣款', officialUrl: 'https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/kumamon-card',
+    period: '依玉山官方最新公告（未確認，請以官方為準）', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'jp', label: '日本一般 & 指定特店', defaultChecked: true, rules: [
+        { name: '日本一般消費（免 1.5% 手續費另計）', region: '亞洲', baseRate: 1, bonusRate: 1, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '日本指定特店加碼', region: '亞洲', baseRate: 2, bonusRate: 5, capType: '每期上限', capAmount: 500, requirement: '需登錄' },
+        { name: '國內一般消費', region: '國內', baseRate: 1, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'taishin_richart', bank: '台新銀行', name: 'Richart 卡（玫瑰／太陽切換刷）', isDual: false, excludeEU: true,
+    defaultUsage: '切換方案（日韓歐美／天天刷／大筆刷）', officialUrl: 'https://www.taishinbank.com.tw/',
+    period: '依台新官方最新公告（未確認，請以官方為準）', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'overseas', label: '海外切換方案（日韓歐美）', defaultChecked: true, rules: [
+        { name: '亞洲（日韓等指定）切換刷', region: '亞洲', baseRate: 0.3, bonusRate: 3.0, capType: '每期上限', capAmount: 10000, requirement: '需切換權益' },
+        { name: '海外其他地區（歐美指定）', region: '海外其他地區', baseRate: 0.3, bonusRate: 3.0, capType: '每期上限', capAmount: 10000, requirement: '需切換權益' },
+        { name: '國內天天刷／大筆刷', region: '國內', baseRate: 0.3, bonusRate: 3.0, capType: '每期上限', capAmount: 10000, requirement: '需切換權益' }
+      ]}
+    ]
+  },
+  {
+    id: 'fubon_costco', bank: '台北富邦', name: 'Costco 聯名卡', isDual: false, excludeEU: false,
+    defaultUsage: '好市多賣場 / 精選通路', officialUrl: 'https://www.fubon.com/banking/personal/credit_card/all_card/costco/costco.htm',
+    period: '依富邦官方最新公告（未確認，請以官方為準）', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'std', label: '賣場 2% / 一般 1%', defaultChecked: true, rules: [
+        { name: '國內好市多賣場', region: '國內', baseRate: 2, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '國內一般消費', region: '國內', baseRate: 1, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '海外一般消費', region: '海外其他地區', baseRate: 1, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'fubon_j', bank: '台北富邦', name: '富邦 J 卡', isDual: false, excludeEU: false,
+    defaultUsage: '日韓泰旅遊實體消費', officialUrl: 'https://www.fubon.com/banking/personal/credit_card/all_card/omiyage/omiyage.htm',
+    period: '依富邦官方最新公告（未確認，請以官方為準）', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'jpkr', label: '日韓泰基本 3% + 登錄加碼 3%', defaultChecked: true, rules: [
+        { name: '亞洲（日韓泰）一般消費', region: '亞洲', baseRate: 3, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '亞洲（日韓泰）實體加碼', region: '亞洲', baseRate: 3, bonusRate: 3, capType: '每月上限', capAmount: 600, requirement: '需登錄' },
+        { name: '國內一般消費', region: '國內', baseRate: 1, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'sinopac_bibei', bank: '永豐銀行', name: '幣倍卡', isDual: true, excludeEU: true,
+    defaultUsage: '雙幣外幣扣款 / 海外消費', officialUrl: 'https://bank.sinopac.com/',
+    period: '未確認，請以官方為準', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'std', label: '懂匯／超匯方案', defaultChecked: true, rules: [
+        { name: '國內一般消費', region: '國內', baseRate: 1, bonusRate: 1, capType: '每月上限', capAmount: 200, requirement: '免登錄' },
+        { name: '亞洲外幣消費', region: '亞洲', baseRate: 2, bonusRate: 1, capType: '每月上限', capAmount: 200, requirement: '免登錄' },
+        { name: '海外其他地區（歐洲實體排除）', region: '海外其他地區', baseRate: 2, bonusRate: 1, capType: '每月上限', capAmount: 200, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'sinopac_dawho', bank: '永豐銀行', name: 'DAWHO 大戶現金回饋卡', isDual: false, excludeEU: true,
+    defaultUsage: '大戶等級 / 旅遊指定通路', officialUrl: 'https://bank.sinopac.com/',
+    period: '未確認，請以官方為準', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'std', label: '大戶等級方案', defaultChecked: true, rules: [
+        { name: '國內一般消費', region: '國內', baseRate: 1, bonusRate: 1, capType: '每月上限', capAmount: 300, requirement: '免登錄' },
+        { name: '海外指定／一般消費', region: '亞洲', baseRate: 2, bonusRate: 1, capType: '每月上限', capAmount: 300, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'dbs_eco', bank: '星展銀行', name: 'eco 永續卡', isDual: false, excludeEU: false,
+    defaultUsage: '海外實體（日韓泰新歐美）', officialUrl: 'https://www.dbs.com.tw/personal-zh/cards/credit-cards/eco-card',
+    period: '依星展官方最新公告（未確認，請以官方為準）', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'std', label: '海外指定地區加碼', defaultChecked: true, rules: [
+        { name: '亞洲（日韓泰新）實體', region: '亞洲', baseRate: 1.2, bonusRate: 3.8, capType: '每期上限', capAmount: 800, requirement: '免登錄' },
+        { name: '海外其他地區（歐美）實體', region: '海外其他地區', baseRate: 1.2, bonusRate: 3.8, capType: '每期上限', capAmount: 800, requirement: '免登錄' },
+        { name: '國內一般消費', region: '國內', baseRate: 1.2, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'hsbc_travel', bank: '匯豐銀行', name: '旅人卡（輕旅／御璽／無限）', isDual: false, excludeEU: false,
+    defaultUsage: '累積哩程 / 海外消費', officialUrl: 'https://www.hsbc.com.tw/credit-cards/products/travel-card/',
+    period: '未確認，請以官方為準', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'std', label: '一般消費（哩程換算參考）', defaultChecked: true, rules: [
+        { name: '國內一般消費（約 1%~1.5% 價值）', region: '國內', baseRate: 1, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '亞洲／海外消費（約 2%~3% 價值）', region: '亞洲', baseRate: 2.5, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '海外其他地區消費', region: '海外其他地區', baseRate: 2.5, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'hsbc_live', bank: '匯豐銀行', name: '匯鑽卡', isDual: false, excludeEU: false,
+    defaultUsage: '指定網購／行動支付／海外', officialUrl: 'https://www.hsbc.com.tw/',
+    period: '未確認，請以官方為準', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'std', label: '指定通路 3% 方案', defaultChecked: true, rules: [
+        { name: '國內指定通路', region: '國內', baseRate: 1, bonusRate: 2, capType: '每月上限', capAmount: 2000, requirement: '免登錄' },
+        { name: '海外一般消費', region: '海外其他地區', baseRate: 1, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'ubot_jihe', bank: '聯邦銀行', name: '吉鶴卡', isDual: false, excludeEU: false,
+    defaultUsage: '日本實體 / QUICPay', officialUrl: 'https://card.ubot.com.tw/',
+    period: '依聯邦官方最新公告（未確認，請以官方為準）', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'jp', label: '日本消費方案', defaultChecked: true, rules: [
+        { name: '日本一般消費', region: '亞洲', baseRate: 2.5, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '日本 QUICPay 加碼', region: '亞洲', baseRate: 2.5, bonusRate: 1.5, capType: '每月上限', capAmount: 1000, requirement: '免登錄' },
+        { name: '國內一般消費', region: '國內', baseRate: 1, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'mega_lido', bank: '兆豐銀行', name: '利多御璽卡', isDual: false, excludeEU: false,
+    defaultUsage: '海外消費 3%', officialUrl: 'https://www.megabank.com.tw/',
+    period: '未確認，請以官方為準', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'std', label: '海外 3% 方案', defaultChecked: true, rules: [
+        { name: '亞洲消費', region: '亞洲', baseRate: 3, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '海外其他地區消費', region: '海外其他地區', baseRate: 3, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '國內一般消費', region: '國內', baseRate: 0.6, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'mega_esec', bank: '兆豐銀行', name: 'e秒刷鈦金卡', isDual: false, excludeEU: false,
+    defaultUsage: '國內外網購 3%', officialUrl: 'https://www.megabank.com.tw/',
+    period: '未確認，請以官方為準', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'std', label: '網購 3% 方案', defaultChecked: true, rules: [
+        { name: '國內網購', region: '國內', baseRate: 0.5, bonusRate: 2.5, capType: '每月上限', capAmount: 250, requirement: '免登錄' },
+        { name: '海外網購', region: '海外其他地區', baseRate: 0.5, bonusRate: 2.5, capType: '每月上限', capAmount: 250, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'first_ileo', bank: '第一銀行', name: 'iLEO 信用卡', isDual: false, excludeEU: false,
+    defaultUsage: '行動支付 / 海外消費', officialUrl: 'https://card.firstbank.com.tw/',
+    period: '未確認，請以官方為準', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'std', label: '一般／海外方案', defaultChecked: true, rules: [
+        { name: '國內指定行動支付', region: '國內', baseRate: 0.5, bonusRate: 1.5, capType: '每月上限', capAmount: 500, requirement: '免登錄' },
+        { name: '海外實體消費', region: '亞洲', baseRate: 2, bonusRate: 1, capType: '每月上限', capAmount: 500, requirement: '免登錄' }
+      ]}
+    ]
+  },
+  {
+    id: 'linebank_card', bank: 'LINE Bank', name: '聯名卡（渣打／聯邦）', isDual: false, excludeEU: false,
+    defaultUsage: '無腦刷海外 2.5%~3%', officialUrl: 'https://www.linebank.com.tw/',
+    period: '未確認，請以官方為準', updatedAt: '2026-Q1',
+    plans: [
+      { id: 'std', label: '一般／海外無上限', defaultChecked: true, rules: [
+        { name: '國內一般消費', region: '國內', baseRate: 1, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '亞洲消費', region: '亞洲', baseRate: 2.5, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' },
+        { name: '海外其他地區消費', region: '海外其他地區', baseRate: 2.5, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' }
+      ]}
+    ]
+  }
+];
+
+// Global Application State (100% EMPTY by default!)
+let state = {
+  activeTab: 'tracker',
+  selectedTripId: '',
+  capMonth: new Date().toISOString().slice(0, 7),
+  groupBy: 'date', // 'date' | 'category'
+  cards: [],       // Empty on first load
+  trips: [],       // Empty on first load
+  expenses: [],    // Empty on first load
+  repayments: []   // Empty on first load
+};
+
+let selectedLibBank = '全部';
+let previewLibCardId = null;
+
+// ==================== UTILITIES ====================
+function uid(prefix = 'id') {
+  return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+}
+
+// Safe integer formatter (prevents 38,999.98 float drift)
+function fmtInt(num) {
+  const n = Math.round(Number(num) || 0);
+  return n.toLocaleString('zh-TW');
+}
+
+function fmtNum(num, maxDecimals = 0) {
+  const n = Number(num) || 0;
+  if (maxDecimals === 0) return fmtInt(n);
+  return n.toLocaleString('zh-TW', { maximumFractionDigits: maxDecimals });
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
+}
+
+function openConfirmModal(title, message, onConfirm) {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-message').textContent = message;
+  const btn = document.getElementById('confirm-ok-btn');
+  btn.onclick = () => {
+    closeConfirmModal();
+    onConfirm();
+  };
+  document.getElementById('confirm-modal').classList.remove('hidden');
+}
+
+function closeConfirmModal() {
+  document.getElementById('confirm-modal').classList.add('hidden');
+}
+
+// ==================== STORAGE ====================
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = {
+        ...state,
+        ...parsed,
+        cards: Array.isArray(parsed.cards) ? parsed.cards : [],
+        trips: Array.isArray(parsed.trips) ? parsed.trips : [],
+        expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+        repayments: Array.isArray(parsed.repayments) ? parsed.repayments : []
+      };
+    }
+  } catch (e) {
+    console.error('Failed to load state:', e);
+  }
+  // Ensure latest trip is selected if available
+  sortTripsNewestFirst();
+  if (state.trips.length > 0 && !state.trips.find(t => t.id === state.selectedTripId)) {
+    state.selectedTripId = state.trips[0].id;
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const ind = document.getElementById('save-indicator');
+    if (ind) {
+      ind.textContent = '已自動儲存';
+      ind.classList.add('text-[#E8745B]');
+      setTimeout(() => ind.classList.remove('text-[#E8745B]'), 600);
+    }
+  } catch (e) {
+    console.error('Failed to save state:', e);
+  }
+}
+
+function sortTripsNewestFirst() {
+  state.trips.sort((a, b) => {
+    const da = a.startDate || a.createdAt || '';
+    const db = b.startDate || b.createdAt || '';
+    return db.localeCompare(da);
+  });
+}
+
+// ==================== TAB SWITCHING ====================
+function switchTab(tab) {
+  state.activeTab = tab;
+  const isTracker = tab === 'tracker';
+  document.getElementById('view-tracker').classList.toggle('hidden', !isTracker);
+  document.getElementById('view-cards').classList.toggle('hidden', isTracker);
+
+  const btnT = document.getElementById('tab-btn-tracker');
+  const btnC = document.getElementById('tab-btn-cards');
+  if (isTracker) {
+    btnT.className = 'py-2 rounded-xl text-sm font-bold transition-all bg-[#FFFDF9] text-[#E8745B] shadow-sm';
+    btnC.className = 'py-2 rounded-xl text-sm font-bold transition-all text-[#7C6D68] hover:text-[#3A2E2B]';
+    renderTracker();
+  } else {
+    btnC.className = 'py-2 rounded-xl text-sm font-bold transition-all bg-[#FFFDF9] text-[#E8745B] shadow-sm';
+    btnT.className = 'py-2 rounded-xl text-sm font-bold transition-all text-[#7C6D68] hover:text-[#3A2E2B]';
+    renderCards();
+  }
+  saveState();
+}
+
+// ==================== CORE MATH ENGINE ====================
+/**
+ * Calculate effective numbers for a single expense (accounting for points, instant tax refund, refund/cancellation, split)
+ */
+function calcExpenseMetrics(exp) {
+  const isCash = exp.paymentType === 'cash';
+  const rawTwd = Math.round(Number(exp.twdAmount) || 0);
+  const pointsDeduct = Math.round(Number(exp.pointsDeduct) || 0);
+
+  // Tax refund: instant reduces spend directly; airport/downtown actual refund reduces net cost
+  const taxActual = (exp.taxRefund && exp.taxRefund.method !== 'none')
+    ? Math.round(Number(exp.taxRefund.actual) || 0)
+    : 0;
+
+  // Refund / cancellation
+  const refundAmt = exp.refund ? Math.round(Number(exp.refund.amount) || 0) : 0;
+  const refundClawback = exp.refund ? Math.round(Number(exp.refund.clawback) || 0) : 0;
+
+  // Net qualifying spend for card & fee (points deduction does not earn reward or incur fee)
+  const qualifyingSpend = Math.max(0, rawTwd - pointsDeduct - (exp.taxRefund?.method === 'instant' ? taxActual : 0) - refundAmt);
+
+  // Fee (only for credit card; cash has 0 fee)
+  let feeTwd = 0;
+  if (!isCash) {
+    const feeRate = Number(exp.feeRate) || 0;
+    feeTwd = Math.round(qualifyingSpend * (feeRate / 100));
+    if (exp.refund && exp.refund.feeStatus === '有退') {
+      // Fee refunded proportionally if full refund
+      if (exp.refund.type === 'full') feeTwd = 0;
+    }
+  }
+
+  // Bill total (what I actually paid out of pocket / billed)
+  const billTotal = isCash
+    ? Math.max(0, rawTwd - refundAmt - (exp.taxRefund?.method === 'instant' ? taxActual : 0))
+    : qualifyingSpend + feeTwd;
+
+  // Reward (uncapped estimate at expense level; monthly cap applied in cap engine)
+  let baseReward = 0;
+  let bonusReward = 0;
+  if (!isCash && exp.cardId && exp.ruleId) {
+    const card = state.cards.find(c => c.id === exp.cardId);
+    const rule = card?.rules?.find(r => r.id === exp.ruleId);
+    if (rule) {
+      baseReward = Math.round(qualifyingSpend * ((Number(rule.baseRate) || 0) / 100));
+      bonusReward = Math.round(qualifyingSpend * ((Number(rule.bonusRate) || 0) / 100));
+    }
+  }
+  const totalReward = Math.max(0, baseReward + bonusReward - refundClawback);
+
+  // Splitting
+  const splitMode = exp.splitMode || 'none';
+  const splitCount = Math.max(1, parseInt(exp.splitCount, 10) || 1);
+  let perPersonTwd = 0;
+  let perPersonFx = 0;
+  let myShare = billTotal;
+  let othersOwe = 0;
+
+  if (splitMode === 'equal' && splitCount > 1) {
+    perPersonTwd = Math.round(billTotal / splitCount);
+    myShare = perPersonTwd;
+    othersOwe = Math.round(billTotal * (splitCount - 1) / splitCount);
+    if (exp.currency && exp.currency !== 'TWD' && Number(exp.foreignAmount) > 0) {
+      perPersonFx = Math.round((Number(exp.foreignAmount) / splitCount) * 100) / 100;
+    }
+  } else if (splitMode === 'exclude_me' && splitCount >= 1) {
+    perPersonTwd = Math.round(billTotal / splitCount);
+    myShare = 0;
+    othersOwe = billTotal; // 100% owed by others
+    if (exp.currency && exp.currency !== 'TWD' && Number(exp.foreignAmount) > 0) {
+      perPersonFx = Math.round((Number(exp.foreignAmount) / splitCount) * 100) / 100;
+    }
+  }
+
+  return {
+    isCash,
+    qualifyingSpend,
+    feeTwd,
+    billTotal,
+    baseReward,
+    bonusReward,
+    totalReward,
+    perPersonTwd,
+    perPersonFx,
+    myShare,
+    othersOwe,
+    taxActual
+  };
+}
+
+/**
+ * Calculate monthly cap usage across ALL trips for a given YYYY-MM
+ * CRITICAL: Bonus cap ONLY limits the bonus portion!
+ */
+function calcMonthlyCaps(monthStr) {
+  const results = [];
+  const monthExpenses = state.expenses.filter(e => e.paymentType === 'card' && (e.date || '').startsWith(monthStr));
+
+  state.cards.forEach(card => {
+    (card.rules || []).forEach(rule => {
+      if (rule.capType === '無上限' || !(Number(rule.capAmount) > 0)) return;
+      const bonusRate = Number(rule.bonusRate) || 0;
+      if (bonusRate <= 0) return;
+
+      const capPts = Number(rule.capAmount);
+      const maxSpendable = Math.floor(capPts / (bonusRate / 100));
+
+      // Sum qualifying spend for this card + rule in this month
+      const matched = monthExpenses.filter(e => e.cardId === card.id && e.ruleId === rule.id);
+      const totalSpend = matched.reduce((sum, e) => sum + calcExpenseMetrics(e).qualifyingSpend, 0);
+      const rawBonusUsed = Math.round(totalSpend * (bonusRate / 100));
+      const bonusUsed = Math.min(capPts, rawBonusUsed);
+      const bonusRemaining = Math.max(0, capPts - bonusUsed);
+      const spendRemaining = Math.max(0, Math.floor(bonusRemaining / (bonusRate / 100)));
+      const pct = Math.min(100, Math.round((bonusUsed / capPts) * 100));
+
+      results.push({
+        cardName: card.name,
+        bank: card.bank,
+        ruleName: rule.name,
+        baseRate: Number(rule.baseRate) || 0,
+        bonusRate,
+        capPts,
+        maxSpendable,
+        bonusUsed,
+        bonusRemaining,
+        spendRemaining,
+        pct
+      });
+    });
+  });
+
+  return results;
+}
+
+// ==================== RENDER TAB 1: TRACKER ====================
+function renderTracker() {
+  // 1. Trip Selector
+  const tripSelect = document.getElementById('trip-select');
+  const editTripBtn = document.getElementById('btn-edit-trip');
+  const emptyBanner = document.getElementById('empty-trip-banner');
+
+  if (state.trips.length === 0) {
+    tripSelect.innerHTML = '<option value="">尚未建立旅程</option>';
+    editTripBtn.classList.add('hidden');
+    emptyBanner.classList.remove('hidden');
+  } else {
+    emptyBanner.classList.add('hidden');
+    editTripBtn.classList.remove('hidden');
+    tripSelect.innerHTML = state.trips.map(t =>
+      `<option value="${t.id}" ${t.id === state.selectedTripId ? 'selected' : ''}>${escapeHtml(t.name)}${t.startDate ? ` (${t.startDate})` : ''}</option>`
+    ).join('');
+  }
+
+  // 2. Cap Panel
+  document.getElementById('cap-month-input').value = state.capMonth;
+  renderCapPanel();
+
+  // 3. Expense List
+  const tripExpenses = state.expenses.filter(e => e.tripId === state.selectedTripId);
+  const keyword = (document.getElementById('expense-search').value || '').trim().toLowerCase();
+  const filtered = tripExpenses.filter(e => {
+    if (!keyword) return true;
+    const card = state.cards.find(c => c.id === e.cardId);
+    const hay = [e.title, e.category, e.platform, e.note, card?.name, card?.bank].join(' ').toLowerCase();
+    return hay.includes(keyword);
+  });
+
+  document.getElementById('expense-count-badge').textContent = `${filtered.length} 筆`;
+  renderExpenseList(filtered);
+
+  // 4. Core 3-Number Summary & More Stats
+  renderStats(tripExpenses);
+}
+
+function renderCapPanel() {
+  const container = document.getElementById('cap-panel-list');
+  const caps = calcMonthlyCaps(state.capMonth);
+
+  if (state.cards.length === 0) {
+    container.innerHTML = `<div class="text-xs text-[#7C6D68] py-1">尚未新增信用卡，新增卡片後會自動在此追蹤每月加碼上限。</div>`;
+    return;
+  }
+  if (caps.length === 0) {
+    container.innerHTML = `<div class="text-xs text-[#7C6D68] py-1">目前的信用卡皆為無上限規則，無需追蹤上限。</div>`;
+    return;
+  }
+
+  container.innerHTML = caps.map(c => `
+    <div class="rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] p-2.5 space-y-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-xs font-bold text-[#3A2E2B] truncate">
+          ${escapeHtml(c.cardName)} <span class="font-normal text-[#7C6D68]">· ${escapeHtml(c.ruleName)}</span>
+        </div>
+        <span class="text-[11px] font-bold text-[#E8745B] shrink-0">加碼 ${c.bonusRate}%</span>
+      </div>
+      <div class="w-full h-2 rounded-full bg-[#F0E4D8] overflow-hidden">
+        <div class="h-full rounded-full bg-[#E8745B] transition-all" style="width:${c.pct}%"></div>
+      </div>
+      <div class="flex items-center justify-between text-[11px] tabular-nums">
+        <span class="text-[#7C6D68]">已用 ${fmtInt(c.bonusUsed)} / 還剩 ${fmtInt(c.bonusRemaining)} 點</span>
+        <span class="font-bold text-[#3A2E2B]">還可刷約 <span class="text-[#E8745B]">NT$ ${fmtInt(c.spendRemaining)}</span> 拿滿</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderExpenseList(expenses) {
+  const container = document.getElementById('expense-list-container');
+  if (expenses.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-8 text-xs text-[#7C6D68] space-y-1">
+        <div class="text-2xl">📝</div>
+        <div>目前尚無記帳明細</div>
+      </div>`;
+    return;
+  }
+
+  // Group by date or category
+  const groups = {};
+  expenses.forEach(e => {
+    const key = state.groupBy === 'date' ? (e.date || '未指定日期') : (e.category || '其他');
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(e);
+  });
+
+  const sortedKeys = Object.keys(groups).sort((a, b) => state.groupBy === 'date' ? b.localeCompare(a) : a.localeCompare(b));
+
+  container.innerHTML = sortedKeys.map((key, gIdx) => {
+    const items = groups[key];
+    const groupSum = items.reduce((s, e) => s + calcExpenseMetrics(e).billTotal, 0);
+
+    // Track consecutive same-category items for alternating light/dark tint
+    let prevCat = null;
+    let altFlag = false;
+
+    const rowsHtml = items.map(e => {
+      const m = calcExpenseMetrics(e);
+      const style = CATEGORY_STYLES[e.category] || CATEGORY_STYLES['其他'];
+      if (e.category === prevCat) {
+        altFlag = !altFlag;
+      } else {
+        prevCat = e.category;
+        altFlag = false;
+      }
+      const bg = altFlag ? style.bg2 : style.bg1;
+      const card = state.cards.find(c => c.id === e.cardId);
+      const payLabel = m.isCash ? '現金／轉帳' : (card ? `${card.bank} ${card.name}` : '信用卡');
+
+      // Build clean line-by-line numbers
+      let numbersHtml = '';
+      if (m.isCash) {
+        numbersHtml += `
+          <div class="flex justify-between text-xs tabular-nums">
+            <span class="text-[#7C6D68]">現金／轉帳金額</span>
+            <span class="font-bold text-[#3A2E2B]">NT$ ${fmtInt(m.billTotal)}</span>
+          </div>`;
+      } else {
+        numbersHtml += `
+          <div class="flex justify-between text-xs tabular-nums">
+            <span class="text-[#7C6D68]">刷卡金額</span>
+            <span class="font-semibold text-[#3A2E2B]">NT$ ${fmtInt(m.qualifyingSpend)}${e.currency !== 'TWD' && e.foreignAmount ? ` <span class="text-[11px] text-[#7C6D68]">(${e.currency} ${fmtNum(e.foreignAmount, 2)})</span>` : ''}</span>
+          </div>
+          <div class="flex justify-between text-xs tabular-nums">
+            <span class="text-[#7C6D68]">手續費</span>
+            <span class="text-[#3A2E2B]">NT$ ${fmtInt(m.feeTwd)}</span>
+          </div>
+          <div class="flex justify-between text-xs tabular-nums">
+            <span class="text-[#7C6D68]">帳單總額</span>
+            <span class="font-bold text-[#3A2E2B]">NT$ ${fmtInt(m.billTotal)}</span>
+          </div>
+          <div class="flex justify-between text-xs tabular-nums">
+            <span class="text-[#7C6D68]">回饋</span>
+            <span class="font-bold text-[#E8745B]">+ NT$ ${fmtInt(m.totalReward)}</span>
+          </div>`;
+      }
+
+      if (e.splitMode && e.splitMode !== 'none') {
+        const splitTag = e.splitMode === 'exclude_me' ? `不含我 ${e.splitCount} 人` : `${e.splitCount} 人均分`;
+        const fxRef = m.perPersonFx > 0 ? ` (${e.currency} ${fmtNum(m.perPersonFx, 2)})` : '';
+        numbersHtml += `
+          <div class="flex justify-between text-xs tabular-nums pt-0.5 border-t border-black/5">
+            <span class="text-[#7C6D68]">每人平均 (${splitTag})</span>
+            <span class="font-bold text-[#B85038]">NT$ ${fmtInt(m.perPersonTwd)}${fxRef}</span>
+          </div>`;
+      }
+
+      return `
+        <div class="rounded-xl p-3 space-y-2 transition-colors" style="background-color:${bg}; border-left: 4px solid ${style.border};">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-[#3A2E2B] truncate">${escapeHtml(e.title)}</div>
+              <div class="flex flex-wrap items-center gap-1 mt-1">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold" style="background-color:${style.badge}; color:${style.text};">${escapeHtml(e.category)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white/70 text-[#5C4E49]">${escapeHtml(payLabel)}</span>
+                ${e.platform ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-white/70 text-[#7C6D68]">${escapeHtml(e.platform)}</span>` : ''}
+                ${e.phase === 'pretrip' ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#FDE3CE] text-[#B85038]">行前</span>` : ''}
+                ${e.taxRefund && e.taxRefund.method !== 'none' ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">退稅 ${fmtInt(e.taxRefund.actual)}</span>` : ''}
+                ${e.refund ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">已退款 ${fmtInt(e.refund.amount)}</span>` : ''}
+              </div>
+            </div>
+            <div class="text-[11px] text-[#7C6D68] shrink-0">${escapeHtml(e.date)}</div>
+          </div>
+
+          <div class="space-y-1 pt-1">
+            ${numbersHtml}
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-1.5 border-t border-black/5 text-[11px]">
+            <button onclick="openExpenseModal('${e.id}')" class="px-2 py-1 rounded-lg bg-white/80 text-[#3A2E2B] font-semibold hover:bg-white">編輯</button>
+            <button onclick="openRefundModal('${e.id}')" class="px-2 py-1 rounded-lg bg-white/80 text-[#B85038] font-semibold hover:bg-white">退款/退票</button>
+            <button onclick="deleteExpense('${e.id}')" class="px-2 py-1 rounded-lg bg-white/80 text-red-600 font-semibold hover:bg-white">刪除</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    return `
+      <details class="rounded-2xl border border-[#F0E4D8] bg-[#FFFDF9] overflow-hidden" ${gIdx === 0 ? 'open' : ''}>
+        <summary class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer bg-[#FAF3EC]/60 hover:bg-[#FAF3EC]">
+          <span class="text-xs font-bold text-[#3A2E2B]">${escapeHtml(key)} <span class="font-normal text-[#7C6D68]">(${items.length} 筆)</span></span>
+          <span class="text-xs font-bold tabular-nums text-[#3A2E2B]">NT$ ${fmtInt(groupSum)} ▾</span>
+        </summary>
+        <div class="p-2.5 space-y-2">
+          ${rowsHtml}
+        </div>
+      </details>`;
+  }).join('');
+}
+
+function renderStats(tripExpenses) {
+  let myPaid = 0;
+  let origReceivable = 0;
+  let totalEarned = 0;
+  let pretripTotal = 0, pretripCount = 0;
+  let duringTotal = 0, duringCount = 0;
+  const catTotals = {};
+
+  tripExpenses.forEach(e => {
+    const m = calcExpenseMetrics(e);
+    myPaid += m.billTotal;
+    origReceivable += m.othersOwe;
+    totalEarned += m.totalReward;
+
+    if (e.phase === 'pretrip') {
+      pretripTotal += m.billTotal;
+      pretripCount++;
+    } else {
+      duringTotal += m.billTotal;
+      duringCount++;
+    }
+    catTotals[e.category] = (catTotals[e.category] || 0) + m.billTotal;
+  });
+
+  // Repayments for current trip ONLY reduce receivable
+  const tripRepayments = state.repayments.filter(r => r.tripId === state.selectedTripId);
+  const repaidTotal = tripRepayments.reduce((s, r) => s + Math.round(Number(r.amount) || 0), 0);
+  const unpaid = Math.max(0, origReceivable - repaidTotal);
+
+  // Core 3 Numbers
+  document.getElementById('stat-my-paid').textContent = fmtInt(myPaid);
+  document.getElementById('stat-receivable').textContent = fmtInt(unpaid);
+  document.getElementById('stat-earned').textContent = fmtInt(totalEarned);
+
+  // Pre-trip vs During
+  document.getElementById('stat-pretrip-total').textContent = `NT$ ${fmtInt(pretripTotal)}`;
+  document.getElementById('stat-pretrip-count').textContent = `${pretripCount} 筆`;
+  document.getElementById('stat-during-total').textContent = `NT$ ${fmtInt(duringTotal)}`;
+  document.getElementById('stat-during-count').textContent = `${duringCount} 筆`;
+
+  // Category Stats
+  const catList = document.getElementById('category-stats-list');
+  const catEntries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+  if (catEntries.length === 0) {
+    catList.innerHTML = '<div class="text-[#7C6D68]">尚無分類資料</div>';
+  } else {
+    catList.innerHTML = catEntries.map(([cat, amt]) => {
+      const style = CATEGORY_STYLES[cat] || CATEGORY_STYLES['其他'];
+      return `
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg" style="background-color:${style.bg1}; border-left:3px solid ${style.border};">
+          <span class="font-semibold text-[#3A2E2B]">${escapeHtml(cat)}</span>
+          <span class="font-bold tabular-nums text-[#3A2E2B]">NT$ ${fmtInt(amt)}</span>
+        </div>`;
+    }).join('');
+  }
+
+  // Repayments Summary
+  document.getElementById('repay-orig-owe').textContent = `NT$ ${fmtInt(origReceivable)}`;
+  document.getElementById('repay-paid').textContent = `NT$ ${fmtInt(repaidTotal)}`;
+  document.getElementById('repay-unpaid').textContent = `NT$ ${fmtInt(unpaid)}`;
+
+  const pill = document.getElementById('repay-status-pill');
+  const settleBtn = document.getElementById('btn-settle-all');
+  if (origReceivable === 0) {
+    pill.textContent = '無欠款';
+    pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F4EAE0] text-[#7C6D68]';
+    settleBtn.classList.add('hidden');
+  } else if (unpaid === 0) {
+    pill.textContent = '已結清';
+    pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700';
+    settleBtn.classList.add('hidden');
+  } else if (repaidTotal > 0) {
+    pill.textContent = '部分已還';
+    pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+    settleBtn.classList.remove('hidden');
+  } else {
+    pill.textContent = '尚未還款';
+    pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700';
+    settleBtn.classList.remove('hidden');
+  }
+
+  const repayList = document.getElementById('repayment-list');
+  if (tripRepayments.length === 0) {
+    repayList.innerHTML = '<div class="text-[11px] text-[#7C6D68]">尚無還款記錄</div>';
+  } else {
+    repayList.innerHTML = tripRepayments.map(r => `
+      <div class="flex items-center justify-between rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] px-3 py-2 text-xs">
+        <div>
+          <span class="font-bold text-[#3A2E2B]">${escapeHtml(r.payer)}</span>
+          <span class="text-[#7C6D68] ml-1">${escapeHtml(r.date)} · ${escapeHtml(r.method)}</span>
+          ${r.note ? `<div class="text-[11px] text-[#7C6D68]">${escapeHtml(r.note)}</div>` : ''}
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold tabular-nums text-emerald-700">NT$ ${fmtInt(r.amount)}</span>
+          <button onclick="deleteRepayment('${r.id}')" class="text-red-500 text-[11px] font-bold">刪</button>
+        </div>
+      </div>`).join('');
+  }
+}
+
+function onSelectTrip(tripId) {
+  state.selectedTripId = tripId;
+  saveState();
+  renderTracker();
+}
+
+function onChangeCapMonth(val) {
+  if (val) {
+    state.capMonth = val;
+    saveState();
+    renderCapPanel();
+  }
+}
+
+function setGroupBy(mode) {
+  state.groupBy = mode;
+  document.getElementById('group-by-date-btn').className = mode === 'date'
+    ? 'px-2.5 py-1 rounded-lg font-bold bg-[#FFFDF9] text-[#E8745B] shadow-sm'
+    : 'px-2.5 py-1 rounded-lg font-semibold text-[#7C6D68]';
+  document.getElementById('group-by-cat-btn').className = mode === 'category'
+    ? 'px-2.5 py-1 rounded-lg font-bold bg-[#FFFDF9] text-[#E8745B] shadow-sm'
+    : 'px-2.5 py-1 rounded-lg font-semibold text-[#7C6D68]';
+  saveState();
+  renderTracker();
+}
+
+// ==================== TRIP CRUD ====================
+function openTripModal(editId = '') {
+  const isEdit = !!editId;
+  const trip = isEdit ? state.trips.find(t => t.id === editId) : null;
+  document.getElementById('trip-modal-title').textContent = isEdit ? '編輯旅程' : '新增旅程';
+  document.getElementById('trip-id-input').value = trip ? trip.id : '';
+  document.getElementById('trip-name-input').value = trip ? trip.name : '';
+  document.getElementById('trip-start-input').value = trip ? (trip.startDate || '') : new Date().toISOString().slice(0, 10);
+  document.getElementById('trip-end-input').value = trip ? (trip.endDate || '') : '';
+  document.getElementById('trip-currency-input').value = trip ? (trip.currency || 'JPY') : 'JPY';
+  document.getElementById('trip-delete-btn').classList.toggle('hidden', !isEdit);
+  document.getElementById('trip-modal').classList.remove('hidden');
+}
+
+function saveTrip() {
+  const id = document.getElementById('trip-id-input').value;
+  const name = document.getElementById('trip-name-input').value.trim();
+  if (!name) { showToast('請輸入旅程名稱'); return; }
+
+  const tripData = {
+    id: id || uid('trip'),
+    name,
+    startDate: document.getElementById('trip-start-input').value,
+    endDate: document.getElementById('trip-end-input').value,
+    currency: document.getElementById('trip-currency-input').value,
+    createdAt: new Date().toISOString()
+  };
+
+  if (id) {
+    const idx = state.trips.findIndex(t => t.id === id);
+    if (idx !== -1) state.trips[idx] = { ...state.trips[idx], ...tripData };
+  } else {
+    state.trips.unshift(tripData);
+    state.selectedTripId = tripData.id;
+  }
+  sortTripsNewestFirst();
+  saveState();
+  closeModal('trip-modal');
+  renderTracker();
+  showToast(id ? '已更新旅程' : '已建立旅程');
+}
+
+function deleteCurrentTrip() {
+  const id = document.getElementById('trip-id-input').value;
+  if (!id) return;
+  openConfirmModal('刪除旅程', '確定刪除此旅程？該旅程下的所有記帳與還款記錄也會一併刪除。', () => {
+    state.trips = state.trips.filter(t => t.id !== id);
+    state.expenses = state.expenses.filter(e => e.tripId !== id);
+    state.repayments = state.repayments.filter(r => r.tripId !== id);
+    state.selectedTripId = state.trips[0]?.id || '';
+    saveState();
+    closeModal('trip-modal');
+    renderTracker();
+    showToast('已刪除旅程');
+  });
+}
+
+// ==================== EXPENSE CRUD ====================
+function openExpenseModal(editId = '', draftData = null) {
+  if (!state.selectedTripId && state.trips.length === 0) {
+    showToast('請先建立一趟旅程');
+    openTripModal();
+    return;
+  }
+
+  const exp = editId ? state.expenses.find(e => e.id === editId) : null;
+  document.getElementById('expense-modal-title').textContent = exp ? '編輯記帳' : (draftData ? '確認收據辨識草稿' : '新增記帳');
+  document.getElementById('ocr-draft-banner').classList.toggle('hidden', !draftData);
+  document.getElementById('ocr-loading-banner').classList.add('hidden');
+
+  document.getElementById('exp-id').value = exp ? exp.id : '';
+  document.getElementById('exp-date').value = exp?.date || draftData?.date || new Date().toISOString().slice(0, 10);
+  document.getElementById('exp-phase').value = exp?.phase || 'during';
+  document.getElementById('exp-category').value = exp?.category || draftData?.category || '餐飲';
+  onExpenseCategoryChange();
+
+  if (exp?.platform) {
+    const sel = document.getElementById('exp-platform');
+    const opts = Array.from(sel.options).map(o => o.value);
+    if (opts.includes(exp.platform)) {
+      sel.value = exp.platform;
+      document.getElementById('exp-platform-custom-wrap').classList.add('hidden');
+    } else {
+      sel.value = '其他';
+      document.getElementById('exp-platform-custom-wrap').classList.remove('hidden');
+      document.getElementById('exp-platform-custom').value = exp.platform;
+    }
+  } else {
+    document.getElementById('exp-platform-custom').value = '';
+  }
+
+  document.getElementById('exp-hotel-stage').value = exp?.hotelStage || '全額';
+  document.getElementById('exp-hotel-ref').value = exp?.hotelRef || '';
+  document.getElementById('exp-title').value = exp?.title || draftData?.storeName || '';
+
+  // Populate payment methods
+  const paySel = document.getElementById('exp-payment');
+  let payHtml = `<option value="cash">現金／轉帳</option>`;
+  state.cards.forEach(c => {
+    payHtml += `<option value="card:${c.id}">${escapeHtml(c.bank)} ${escapeHtml(c.name)}</option>`;
+  });
+  paySel.innerHTML = payHtml;
+  document.getElementById('no-card-hint').classList.toggle('hidden', state.cards.length > 0);
+
+  if (exp && exp.paymentType === 'card' && exp.cardId) {
+    paySel.value = `card:${exp.cardId}`;
+  } else {
+    paySel.value = 'cash';
+  }
+  onPaymentMethodChange(exp?.ruleId);
+
+  document.getElementById('exp-dual-currency').checked = !!exp?.isDualCurrency;
+  const currentTrip = state.trips.find(t => t.id === state.selectedTripId);
+  const defaultCurr = exp?.currency || draftData?.currency || currentTrip?.currency || 'TWD';
+  document.getElementById('exp-currency').value = defaultCurr;
+  onExpenseCurrencyChange(exp ? exp.feeRate : null);
+
+  document.getElementById('exp-foreign-amount').value = exp?.foreignAmount || (draftData && draftData.currency !== 'TWD' ? draftData.amount : '');
+  document.getElementById('exp-twd-amount').value = exp ? Math.round(exp.twdAmount) : (draftData && draftData.currency === 'TWD' ? Math.round(draftData.amount) : '');
+
+  // Split
+  document.getElementById('exp-split-mode').value = exp?.splitMode || 'none';
+  document.getElementById('exp-split-count').value = exp?.splitCount || 2;
+  onSplitModeChange();
+
+  // Coupon & Points
+  document.getElementById('exp-orig-price').value = exp?.origPrice || '';
+  document.getElementById('exp-coupon-discount').value = exp?.couponDiscount || '';
+  document.getElementById('exp-points-deduct').value = exp?.pointsDeduct || '';
+
+  // Tax Refund
+  const tr = exp?.taxRefund || { method: 'none' };
+  document.getElementById('exp-tax-method').value = tr.method || 'none';
+  onTaxMethodChange();
+  document.getElementById('exp-tax-gross').value = tr.gross || '';
+  document.getElementById('exp-tax-expected').value = tr.expected || '';
+  document.getElementById('exp-tax-fee').value = tr.fee ?? '';
+  document.getElementById('exp-tax-actual').value = tr.actual ?? '';
+  document.getElementById('exp-tax-target').value = tr.target || '';
+
+  document.getElementById('exp-note').value = exp?.note || draftData?.note || '';
+
+  updateExpensePreview();
+  document.getElementById('expense-modal').classList.remove('hidden');
+}
+
+function onExpenseCategoryChange() {
+  const cat = document.getElementById('exp-category').value;
+  const wrap = document.getElementById('exp-platform-wrap');
+  const sel = document.getElementById('exp-platform');
+  const hotelWrap = document.getElementById('exp-hotel-wrap');
+
+  hotelWrap.classList.toggle('hidden', cat !== '住宿');
+
+  if (PLATFORM_OPTIONS[cat]) {
+    wrap.classList.remove('hidden');
+    sel.innerHTML = `<option value="">不指定</option>` + PLATFORM_OPTIONS[cat].map(p => `<option value="${p}">${p}</option>`).join('');
+  } else {
+    wrap.classList.add('hidden');
+    sel.innerHTML = '';
+    document.getElementById('exp-platform-custom-wrap').classList.add('hidden');
+  }
+}
+
+function onPlatformChange() {
+  const val = document.getElementById('exp-platform').value;
+  document.getElementById('exp-platform-custom-wrap').classList.toggle('hidden', val !== '其他');
+}
+
+function onPaymentMethodChange(selectedRuleId = null) {
+  const val = document.getElementById('exp-payment').value;
+  const isCash = val === 'cash';
+  document.getElementById('exp-card-fields').classList.toggle('hidden', isCash);
+  document.getElementById('exp-fee-wrap').classList.toggle('hidden', isCash);
+  document.getElementById('exp-fee-note').classList.toggle('hidden', isCash);
+  document.getElementById('exp-twd-label').textContent = isCash ? '現金／轉帳金額 (整數) *' : '刷卡台幣金額 *';
+
+  if (!isCash) {
+    const cardId = val.replace('card:', '');
+    const card = state.cards.find(c => c.id === cardId);
+    const ruleSel = document.getElementById('exp-rule');
+    if (card && card.rules && card.rules.length > 0) {
+      ruleSel.innerHTML = card.rules.map(r => {
+        const total = ((Number(r.baseRate) || 0) + (Number(r.bonusRate) || 0)).toFixed(1).replace(/\.0$/, '');
+        return `<option value="${r.id}" ${r.id === selectedRuleId ? 'selected' : ''}>[${r.region}] ${escapeHtml(r.name)} (${total}%)</option>`;
+      }).join('');
+    } else {
+      ruleSel.innerHTML = '<option value="">無回饋規則</option>';
+    }
+    document.getElementById('exp-dual-currency').checked = !!card?.isDual;
+    onDualCurrencyToggle();
+  }
+  updateExpensePreview();
+}
+
+function onDualCurrencyToggle() {
+  const isDual = document.getElementById('exp-dual-currency').checked;
+  const isCash = document.getElementById('exp-payment').value === 'cash';
+  if (!isCash) {
+    document.getElementById('exp-twd-label').textContent = isDual ? '台幣參考金額（選填）' : '刷卡台幣金額 *';
+  }
+}
+
+function onExpenseCurrencyChange(presetFeeRate = null) {
+  const curr = document.getElementById('exp-currency').value;
+  const isForeign = curr !== 'TWD';
+  document.getElementById('exp-foreign-amount-wrap').classList.toggle('hidden', !isForeign);
+  const feeInput = document.getElementById('exp-fee-rate');
+  if (presetFeeRate !== null && presetFeeRate !== undefined) {
+    feeInput.value = presetFeeRate;
+  } else {
+    feeInput.value = isForeign ? 1.5 : 0;
+  }
+  updateExpensePreview();
+}
+
+function onSplitModeChange() {
+  const mode = document.getElementById('exp-split-mode').value;
+  document.getElementById('exp-split-count-wrap').classList.toggle('hidden', mode === 'none');
+  updateExpensePreview();
+}
+
+function calcCouponNet() {
+  const orig = Number(document.getElementById('exp-orig-price').value) || 0;
+  const disc = Number(document.getElementById('exp-coupon-discount').value) || 0;
+  if (orig > 0) {
+    document.getElementById('exp-twd-amount').value = Math.max(0, Math.round(orig - disc));
+    updateExpensePreview();
+  }
+}
+
+function onTaxMethodChange() {
+  const m = document.getElementById('exp-tax-method').value;
+  document.getElementById('exp-tax-fields').classList.toggle('hidden', m === 'none');
+  document.getElementById('tax-downtown-note').classList.toggle('hidden', m !== 'downtown');
+}
+
+function calcTaxFromExpectedOrFee() {
+  const expVal = Number(document.getElementById('exp-tax-expected').value);
+  const feeVal = Number(document.getElementById('exp-tax-fee').value) || 0;
+  if (!isNaN(expVal) && document.getElementById('exp-tax-expected').value !== '') {
+    document.getElementById('exp-tax-actual').value = Math.max(0, Math.round(expVal - feeVal));
+  }
+}
+
+function calcTaxFeeFromActual() {
+  const expVal = Number(document.getElementById('exp-tax-expected').value);
+  const actVal = Number(document.getElementById('exp-tax-actual').value);
+  if (!isNaN(expVal) && !isNaN(actVal) && document.getElementById('exp-tax-expected').value !== '') {
+    document.getElementById('exp-tax-fee').value = Math.max(0, Math.round(expVal - actVal));
+  }
+}
+
+function updateExpensePreview() {
+  const mode = document.getElementById('exp-split-mode').value;
+  const preview = document.getElementById('exp-split-preview');
+  if (mode === 'none') {
+    preview.classList.add('hidden');
+    return;
+  }
+  const twd = Math.round(Number(document.getElementById('exp-twd-amount').value) || 0);
+  const isCash = document.getElementById('exp-payment').value === 'cash';
+  const feeRate = isCash ? 0 : (Number(document.getElementById('exp-fee-rate').value) || 0);
+  const fee = Math.round(twd * (feeRate / 100));
+  const total = twd + fee;
+  const n = Math.max(1, parseInt(document.getElementById('exp-split-count').value, 10) || 1);
+  const per = Math.round(total / n);
+  const owe = mode === 'exclude_me' ? total : Math.round(total * (n - 1) / n);
+  preview.textContent = `預估每人 NT$ ${fmtInt(per)} · 我應收 NT$ ${fmtInt(owe)}`;
+  preview.classList.remove('hidden');
+}
+
+function saveExpense() {
+  const id = document.getElementById('exp-id').value;
+  const title = document.getElementById('exp-title').value.trim();
+  const date = document.getElementById('exp-date').value;
+  const payVal = document.getElementById('exp-payment').value;
+  const isCash = payVal === 'cash';
+  const isDual = !isCash && document.getElementById('exp-dual-currency').checked;
+  const twdRaw = document.getElementById('exp-twd-amount').value;
+  const fxRaw = document.getElementById('exp-foreign-amount').value;
+
+  if (!title) { showToast('請輸入店名或項目'); return; }
+  if (!date) { showToast('請選擇消費日期'); return; }
+  if (!isDual && (twdRaw === '' || Number(twdRaw) < 0)) {
+    showToast('請輸入正確的台幣金額');
+    return;
+  }
+
+  const cat = document.getElementById('exp-category').value;
+  let platform = document.getElementById('exp-platform').value || '';
+  if (platform === '其他') {
+    platform = document.getElementById('exp-platform-custom').value.trim() || '其他';
+  }
+
+  const taxMethod = document.getElementById('exp-tax-method').value;
+  const taxRefund = taxMethod === 'none' ? { method: 'none' } : {
+    method: taxMethod,
+    gross: Math.round(Number(document.getElementById('exp-tax-gross').value) || 0),
+    expected: Math.round(Number(document.getElementById('exp-tax-expected').value) || 0),
+    fee: Math.round(Number(document.getElementById('exp-tax-fee').value) || 0),
+    actual: Math.round(Number(document.getElementById('exp-tax-actual').value) || 0),
+    target: document.getElementById('exp-tax-target').value.trim()
+  };
+
+  const existing = id ? state.expenses.find(e => e.id === id) : null;
+  const record = {
+    id: id || uid('exp'),
+    tripId: state.selectedTripId,
+    date,
+    phase: document.getElementById('exp-phase').value,
+    category: cat,
+    platform,
+    hotelStage: cat === '住宿' ? document.getElementById('exp-hotel-stage').value : '',
+    hotelRef: cat === '住宿' ? document.getElementById('exp-hotel-ref').value.trim() : '',
+    title,
+    paymentType: isCash ? 'cash' : 'card',
+    cardId: isCash ? '' : payVal.replace('card:', ''),
+    ruleId: isCash ? '' : document.getElementById('exp-rule').value,
+    isDualCurrency: isDual,
+    currency: document.getElementById('exp-currency').value,
+    foreignAmount: fxRaw !== '' ? Number(fxRaw) : 0,
+    twdAmount: Math.round(Number(twdRaw) || 0), // Strict integer storage
+    feeRate: isCash ? 0 : (Number(document.getElementById('exp-fee-rate').value) || 0),
+    splitMode: document.getElementById('exp-split-mode').value,
+    splitCount: Math.max(1, parseInt(document.getElementById('exp-split-count').value, 10) || 1),
+    origPrice: Math.round(Number(document.getElementById('exp-orig-price').value) || 0),
+    couponDiscount: Math.round(Number(document.getElementById('exp-coupon-discount').value) || 0),
+    pointsDeduct: Math.round(Number(document.getElementById('exp-points-deduct').value) || 0),
+    taxRefund,
+    note: document.getElementById('exp-note').value.trim(),
+    refund: existing?.refund || null
+  };
+
+  if (id) {
+    const idx = state.expenses.findIndex(e => e.id === id);
+    if (idx !== -1) state.expenses[idx] = record;
+  } else {
+    state.expenses.unshift(record);
+  }
+
+  state.capMonth = date.slice(0, 7);
+  saveState();
+  closeModal('expense-modal');
+  renderTracker();
+  showToast(id ? '已更新記帳' : '已儲存記帳');
+}
+
+function deleteExpense(id) {
+  openConfirmModal('刪除記帳', '確定刪除此筆記帳？若為退款／退票，建議使用「退款/退票」保留原紀錄。', () => {
+    state.expenses = state.expenses.filter(e => e.id !== id);
+    saveState();
+    renderTracker();
+    showToast('已刪除記帳');
+  });
+}
+
+// ==================== REFUND MODAL ====================
+function openRefundModal(expId) {
+  const exp = state.expenses.find(e => e.id === expId);
+  if (!exp) return;
+  document.getElementById('refund-exp-id').value = expId;
+  document.getElementById('refund-type').value = exp.refund?.type || 'partial';
+  document.getElementById('refund-amount').value = exp.refund?.amount ?? exp.twdAmount;
+  document.getElementById('refund-people').value = exp.refund?.people || 0;
+  document.getElementById('refund-clawback').value = exp.refund?.clawback || 0;
+  document.getElementById('refund-fee-status').value = exp.refund?.feeStatus || '待確認';
+  document.getElementById('refund-note').value = exp.refund?.note || '';
+  document.getElementById('refund-modal').classList.remove('hidden');
+}
+
+function saveRefund() {
+  const expId = document.getElementById('refund-exp-id').value;
+  const exp = state.expenses.find(e => e.id === expId);
+  if (!exp) return;
+  exp.refund = {
+    type: document.getElementById('refund-type').value,
+    amount: Math.round(Number(document.getElementById('refund-amount').value) || 0),
+    people: parseInt(document.getElementById('refund-people').value, 10) || 0,
+    clawback: Math.round(Number(document.getElementById('refund-clawback').value) || 0),
+    feeStatus: document.getElementById('refund-fee-status').value,
+    note: document.getElementById('refund-note').value.trim()
+  };
+  saveState();
+  closeModal('refund-modal');
+  renderTracker();
+  showToast('已記錄退款／退票');
+}
+
+// ==================== REPAYMENT CRUD ====================
+function openRepaymentModal() {
+  if (!state.selectedTripId) { showToast('請先建立旅程'); return; }
+  document.getElementById('repay-payer').value = '';
+  document.getElementById('repay-amount').value = '';
+  document.getElementById('repay-date').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('repay-method').value = '轉帳';
+  document.getElementById('repay-note').value = '';
+  document.getElementById('repayment-modal').classList.remove('hidden');
+}
+
+function saveRepayment() {
+  const payer = document.getElementById('repay-payer').value.trim();
+  const amount = Math.round(Number(document.getElementById('repay-amount').value) || 0);
+  if (!payer || amount <= 0) { showToast('請填寫還款人與金額'); return; }
+
+  state.repayments.unshift({
+    id: uid('rep'),
+    tripId: state.selectedTripId,
+    payer,
+    amount,
+    date: document.getElementById('repay-date').value || new Date().toISOString().slice(0, 10),
+    method: document.getElementById('repay-method').value,
+    note: document.getElementById('repay-note').value.trim()
+  });
+  saveState();
+  closeModal('repayment-modal');
+  renderTracker();
+  showToast('已新增還款記錄');
+}
+
+function settleAllRepayment() {
+  const tripExpenses = state.expenses.filter(e => e.tripId === state.selectedTripId);
+  const orig = tripExpenses.reduce((s, e) => s + calcExpenseMetrics(e).othersOwe, 0);
+  const paid = state.repayments.filter(r => r.tripId === state.selectedTripId).reduce((s, r) => s + Math.round(Number(r.amount) || 0), 0);
+  const unpaid = Math.max(0, orig - paid);
+  if (unpaid <= 0) return;
+
+  state.repayments.unshift({
+    id: uid('rep'),
+    tripId: state.selectedTripId,
+    payer: '旅伴（一次結清）',
+    amount: unpaid,
+    date: new Date().toISOString().slice(0, 10),
+    method: '轉帳',
+    note: '一次結清剩餘欠款'
+  });
+  saveState();
+  renderTracker();
+  showToast('已一次結清剩餘欠款');
+}
+
+function deleteRepayment(id) {
+  state.repayments = state.repayments.filter(r => r.id !== id);
+  saveState();
+  renderTracker();
+  showToast('已刪除還款記錄');
+}
+
+// ==================== RECEIPT OCR (GEMINI API) ====================
+function triggerReceiptUpload() {
+  if (!state.selectedTripId && state.trips.length === 0) {
+    showToast('請先建立一趟旅程');
+    openTripModal();
+    return;
+  }
+  document.getElementById('receipt-file-input').click();
+}
+
+async function handleReceiptFile(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+
+  // Open expense modal with loading banner
+  openExpenseModal();
+  document.getElementById('ocr-loading-banner').classList.remove('hidden');
+
+  try {
+    const base64Data = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+    const prompt = `請辨識這張旅遊收據，並嚴格回傳 JSON（不要包含 markdown 標記）。
+要求：
+1. storeName: 店名，請翻譯為簡短自然的繁體中文（不要整段原文）。
+2. date: 消費日期，格式 YYYY-MM-DD（若無則留空）。
+3. amount: 總金額數字（純數字）。
+4. currency: 幣別 ISO 代碼（如 JPY, TWD, KRW, USD, EUR）。
+5. category: 從以下擇一：住宿、機票、交通、租車油資 ETC、餐飲、購物、小物、門票活動、其他。
+6. note: 品項摘要，請翻譯為簡短繁體中文（20字內，不要整段原文）。`;
+
+    const apiKey = "";
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+    const payload = {
+      contents: [{
+        role: 'user',
+        parts: [
+          { text: prompt },
+          { inlineData: { mimeType: file.type || 'image/jpeg', data: base64Data } }
+        ]
+      }],
+      generationConfig: { responseMimeType: 'application/json' }
+    };
+
+    let response;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (response.ok) break;
+      await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+    }
+
+    const result = await response.json();
+    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error('無法取得辨識結果');
+
+    const parsed = JSON.parse(text);
+    openExpenseModal('', parsed);
+    showToast('收據辨識完成，請確認草稿後儲存');
+  } catch (err) {
+    document.getElementById('ocr-loading-banner').classList.add('hidden');
+    showToast('收據辨識失敗，請手動輸入');
+  }
+}
+
+// ==================== TAB 2: CREDIT CARDS ====================
+function renderCards() {
+  document.getElementById('my-cards-count').textContent = `${state.cards.length} 張`;
+  const container = document.getElementById('my-cards-list');
+
+  if (state.cards.length === 0) {
+    container.innerHTML = `
+      <div class="card-warm rounded-2xl p-8 text-center space-y-2.5">
+        <div class="text-3xl">💳</div>
+        <div class="text-sm font-bold text-[#3A2E2B]">還沒有新增信用卡</div>
+        <p class="text-xs text-[#7C6D68]">點擊上方「常見卡片庫帶入」快速挑選台灣主流卡，或自行新增。</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = state.cards.map(card => {
+    const maxRate = (card.rules || []).reduce((max, r) => Math.max(max, (Number(r.baseRate) || 0) + (Number(r.bonusRate) || 0)), 0);
+    const rulesHtml = (card.rules || []).map(r => {
+      const total = ((Number(r.baseRate) || 0) + (Number(r.bonusRate) || 0)).toFixed(1).replace(/\.0$/, '');
+      const hasCap = r.capType !== '無上限' && Number(r.capAmount) > 0 && Number(r.bonusRate) > 0;
+      const spendable = hasCap ? Math.floor(Number(r.capAmount) / (Number(r.bonusRate) / 100)) : 0;
+
+      return `
+        <div class="rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] p-2.5 space-y-1 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-bold text-[#3A2E2B]">
+              <span class="px-1.5 py-0.5 rounded bg-[#F4EAE0] text-[10px] mr-1">${escapeHtml(r.region)}</span>
+              ${escapeHtml(r.name)}
+            </div>
+            <span class="font-bold text-[#E8745B] tabular-nums shrink-0">${total}%</span>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-[#7C6D68] flex-wrap gap-1">
+            <span>基本 ${r.baseRate}% + 加碼 ${r.bonusRate}% · ${escapeHtml(r.requirement || '免登錄')}</span>
+            ${hasCap
+              ? `<span class="text-[#3A2E2B] font-bold tabular-nums">可刷滿 NT$ ${fmtInt(spendable)} <span class="font-normal text-[10px] text-[#7C6D68]">(${r.capType} ${fmtInt(r.capAmount)} 點)</span></span>`
+              : `<span class="text-emerald-700 font-semibold">無上限</span>`
+            }
+          </div>
+        </div>`;
+    }).join('');
+
+    return `
+      <details class="card-warm rounded-2xl overflow-hidden">
+        <summary class="p-3.5 cursor-pointer hover:bg-[#FAF3EC]/60">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-lg bg-[#FDE3CE] text-[#B85038] text-[10px] font-bold">${escapeHtml(card.bank)}</span>
+                <span class="font-bold text-sm text-[#3A2E2B]">${escapeHtml(card.name)}</span>
+                ${card.isDual ? `<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold">雙幣</span>` : ''}
+              </div>
+              <div class="text-[11px] text-[#7C6D68] mt-1">
+                結帳日 ${card.stmtDay || '-'} 號 ／ 繳款日 ${card.dueDay || '-'} 號
+                ${card.usage ? ` · ${escapeHtml(card.usage)}` : ''}
+              </div>
+              ${card.excludeEU ? `<div class="text-[11px] font-bold text-red-600 mt-1">⚠️ 歐洲實體商店不回饋</div>` : ''}
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[10px] text-[#7C6D68]">最高回饋</div>
+              <div class="text-base font-bold text-[#E8745B] tabular-nums">${maxRate.toFixed(1).replace(/\.0$/, '')}%</div>
+            </div>
+          </div>
+        </summary>
+        <div class="px-3.5 pb-3.5 pt-2 border-t border-[#F0E4D8] space-y-2.5">
+          ${card.period ? `<div class="text-[11px] text-[#7C6D68]">適用期間：${escapeHtml(card.period)} ${card.officialUrl ? `· <a href="${card.officialUrl}" target="_blank" class="text-[#E8745B] underline">官方連結</a>` : ''}</div>` : ''}
+          <div class="space-y-1.5">${rulesHtml || '<div class="text-xs text-[#7C6D68]">尚無回饋規則</div>'}</div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button onclick="openCustomCardModal('${card.id}')" class="px-3 py-1.5 rounded-xl bg-[#F4EAE0] text-[#3A2E2B] text-xs font-bold">編輯</button>
+            <button onclick="deleteCard('${card.id}')" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-bold">刪除</button>
+          </div>
+        </div>
+      </details>`;
+  }).join('');
+}
+
+// ==================== CARD LIBRARY ====================
+function openCardLibraryModal() {
+  previewLibCardId = null;
+  document.getElementById('lib-search').value = '';
+  selectedLibBank = '全部';
+  renderCardLibrary();
+  document.getElementById('library-modal').classList.remove('hidden');
+}
+
+function renderCardLibrary() {
+  const banks = ['全部', ...new Set(CARD_LIBRARY.map(c => c.bank))];
+  document.getElementById('lib-bank-chips').innerHTML = banks.map(b => `
+    <button onclick="selectedLibBank='${b}'; previewLibCardId=null; renderCardLibrary();"
+      class="shrink-0 px-3 py-1 rounded-full text-xs font-bold transition-colors ${selectedLibBank === b ? 'bg-[#E8745B] text-white' : 'bg-[#F4EAE0] text-[#7C6D68]'}">
+      ${b}
+    </button>`).join('');
+
+  const content = document.getElementById('lib-content');
+
+  if (previewLibCardId) {
+    const c = CARD_LIBRARY.find(x => x.id === previewLibCardId);
+    if (!c) return;
+    content.innerHTML = `
+      <div class="space-y-3">
+        <button onclick="previewLibCardId=null; renderCardLibrary();" class="text-xs font-bold text-[#E8745B]">← 返回卡片清單</button>
+        <div class="rounded-2xl bg-[#FDF8F2] border border-[#F0E4D8] p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="px-2 py-0.5 rounded bg-[#FDE3CE] text-[#B85038] text-[10px] font-bold">${c.bank}</span>
+              <span class="font-bold text-sm text-[#3A2E2B] ml-1">${c.name}</span>
+            </div>
+            <a href="${c.officialUrl}" target="_blank" class="text-[11px] text-[#E8745B] underline font-semibold">官方公告 ↗</a>
+          </div>
+          <div class="text-[11px] text-[#7C6D68]">適用期間：${c.period} · 更新：${c.updatedAt}</div>
+          ${c.excludeEU ? `<div class="text-xs font-bold text-red-600">⚠️ 歐洲實體商店不回饋</div>` : ''}
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-[#3A2E2B]">勾選您適用的方案 / 等級：</div>
+          ${c.plans.map(p => `
+            <label class="block rounded-xl border border-[#E8D9CB] bg-white p-3 cursor-pointer space-y-1.5">
+              <div class="flex items-center gap-2">
+                <input type="checkbox" class="lib-plan-cb rounded accent-[#E8745B]" value="${p.id}" ${p.defaultChecked ? 'checked' : ''} />
+                <span class="text-xs font-bold text-[#3A2E2B]">${p.label}</span>
+              </div>
+              <div class="pl-5 space-y-1">
+                ${p.rules.map(r => {
+                  const total = (r.baseRate + r.bonusRate).toFixed(1).replace(/\.0$/, '');
+                  const spendable = (r.capType !== '無上限' && r.capAmount > 0 && r.bonusRate > 0)
+                    ? ` · 可刷滿 NT$ ${fmtInt(Math.floor(r.capAmount / (r.bonusRate / 100)))} (${r.capType} ${r.capAmount} 點)`
+                    : ' · 無上限';
+                  return `<div class="text-[11px] text-[#7C6D68]">[${r.region}] ${r.name}：<strong>${total}%</strong> (基本${r.baseRate}%+加碼${r.bonusRate}%${spendable} · ${r.requirement})</div>`;
+                }).join('')}
+              </div>
+            </label>`).join('')}
+        </div>
+
+        <button onclick="importLibraryCard('${c.id}')" class="w-full btn-coral py-3 rounded-xl text-sm font-bold shadow-sm">
+          ✓ 一鍵帶入我的信用卡
+        </button>
+      </div>`;
+    return;
+  }
+
+  const q = (document.getElementById('lib-search').value || '').trim().toLowerCase();
+  const list = CARD_LIBRARY.filter(c => {
+    if (selectedLibBank !== '全部' && c.bank !== selectedLibBank) return false;
+    if (q && !(c.bank + ' ' + c.name).toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  content.innerHTML = list.map(c => `
+    <div onclick="previewLibCardId='${c.id}'; renderCardLibrary();"
+      class="rounded-xl bg-[#FDF8F2] border border-[#F0E4D8] p-3 flex items-center justify-between cursor-pointer hover:border-[#E8745B] transition-colors">
+      <div>
+        <div class="flex items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded bg-[#FDE3CE] text-[#B85038] text-[10px] font-bold">${c.bank}</span>
+          <span class="text-sm font-bold text-[#3A2E2B]">${c.name}</span>
+        </div>
+        <div class="text-[11px] text-[#7C6D68] mt-0.5">${c.defaultUsage} ${c.excludeEU ? '· <span class="text-red-600 font-bold">歐洲實體不回饋</span>' : ''}</div>
+      </div>
+      <span class="text-xs font-bold text-[#E8745B] shrink-0">預覽 ▸</span>
+    </div>`).join('');
+}
+
+function importLibraryCard(libId) {
+  const lib = CARD_LIBRARY.find(c => c.id === libId);
+  if (!lib) return;
+  const checkedIds = Array.from(document.querySelectorAll('.lib-plan-cb:checked')).map(el => el.value);
+  if (checkedIds.length === 0) { showToast('請至少勾選一個方案'); return; }
+
+  const rules = [];
+  lib.plans.filter(p => checkedIds.includes(p.id)).forEach(p => {
+    p.rules.forEach(r => rules.push({ ...r, id: uid('rule') }));
+  });
+
+  state.cards.unshift({
+    id: uid('card'),
+    bank: lib.bank,
+    name: lib.name,
+    stmtDay: '',
+    dueDay: '',
+    usage: lib.defaultUsage,
+    isDual: lib.isDual,
+    excludeEU: lib.excludeEU,
+    period: lib.period,
+    officialUrl: lib.officialUrl,
+    rules
+  });
+
+  saveState();
+  closeModal('library-modal');
+  renderCards();
+  showToast(`已帶入「${lib.name}」`);
+}
+
+// ==================== CUSTOM / EDIT CARD ====================
+function openCustomCardModal(editId = '') {
+  const card = editId ? state.cards.find(c => c.id === editId) : null;
+  document.getElementById('card-modal-title').textContent = card ? '編輯信用卡' : '自行新增信用卡';
+  document.getElementById('card-edit-id').value = card ? card.id : '';
+  document.getElementById('card-bank').value = card?.bank || '';
+  document.getElementById('card-name').value = card?.name || '';
+  document.getElementById('card-stmt-day').value = card?.stmtDay || '';
+  document.getElementById('card-due-day').value = card?.dueDay || '';
+  document.getElementById('card-usage').value = card?.usage || '';
+  document.getElementById('card-is-dual').checked = !!card?.isDual;
+  document.getElementById('card-exclude-eu').checked = !!card?.excludeEU;
+
+  const editor = document.getElementById('card-rules-editor');
+  editor.innerHTML = '';
+  const rules = card?.rules?.length ? card.rules : [{ name: '海外實體消費', region: '亞洲', baseRate: 3, bonusRate: 0, capType: '無上限', capAmount: 0, requirement: '免登錄' }];
+  rules.forEach(r => addCardRuleRow(r));
+
+  document.getElementById('card-modal').classList.remove('hidden');
+}
+
+function addCardRuleRow(rule = {}) {
+  const editor = document.getElementById('card-rules-editor');
+  const div = document.createElement('div');
+  div.className = 'rule-row rounded-xl bg-[#FDF8F2] border border-[#E8D9CB] p-2.5 space-y-2';
+  div.innerHTML = `
+    <input type="hidden" class="r-id" value="${rule.id || uid('rule')}" />
+    <div class="grid grid-cols-3 gap-1.5">
+      <input type="text" class="r-name col-span-2 bg-white border border-[#E8D9CB] rounded-lg px-2 py-1.5 text-xs" placeholder="規則名稱" value="${escapeHtml(rule.name || '')}" />
+      <select class="r-region bg-white border border-[#E8D9CB] rounded-lg px-1.5 py-1.5 text-xs">
+        <option value="國內" ${rule.region === '國內' ? 'selected' : ''}>國內</option>
+        <option value="亞洲" ${rule.region === '亞洲' ? 'selected' : ''}>亞洲</option>
+        <option value="海外其他地區" ${rule.region === '海外其他地區' ? 'selected' : ''}>海外其他地區</option>
+      </select>
+    </div>
+    <div class="grid grid-cols-3 gap-1.5">
+      <div><span class="text-[10px] text-[#7C6D68]">基本 %</span><input type="number" step="0.1" class="r-base w-full bg-white border border-[#E8D9CB] rounded-lg px-2 py-1 text-xs tabular-nums" value="${rule.baseRate ?? 1}" /></div>
+      <div><span class="text-[10px] text-[#7C6D68]">加碼 %</span><input type="number" step="0.1" class="r-bonus w-full bg-white border border-[#E8D9CB] rounded-lg px-2 py-1 text-xs tabular-nums" value="${rule.bonusRate ?? 0}" /></div>
+      <div><span class="text-[10px] text-[#7C6D68]">加碼上限(點)</span><input type="number" class="r-cap w-full bg-white border border-[#E8D9CB] rounded-lg px-2 py-1 text-xs tabular-nums" value="${rule.capAmount ?? 0}" /></div>
+    </div>
+    <div class="flex items-center justify-between gap-1.5">
+      <select class="r-captype bg-white border border-[#E8D9CB] rounded-lg px-2 py-1 text-[11px]">
+        <option value="無上限" ${rule.capType === '無上限' ? 'selected' : ''}>無上限</option>
+        <option value="每月上限" ${rule.capType === '每月上限' ? 'selected' : ''}>每月上限</option>
+        <option value="每期上限" ${rule.capType === '每期上限' ? 'selected' : ''}>每期上限</option>
+      </select>
+      <select class="r-req bg-white border border-[#E8D9CB] rounded-lg px-2 py-1 text-[11px]">
+        <option value="免登錄" ${rule.requirement === '免登錄' ? 'selected' : ''}>免登錄</option>
+        <option value="需登錄" ${rule.requirement === '需登錄' ? 'selected' : ''}>需登錄</option>
+        <option value="需切換權益" ${rule.requirement === '需切換權益' ? 'selected' : ''}>需切換權益</option>
+      </select>
+      <button type="button" onclick="this.closest('.rule-row').remove()" class="text-red-500 text-[11px] font-bold px-1">刪</button>
+    </div>`;
+  editor.appendChild(div);
+}
+
+function saveCustomCard() {
+  const id = document.getElementById('card-edit-id').value;
+  const bank = document.getElementById('card-bank').value.trim();
+  const name = document.getElementById('card-name').value.trim();
+  if (!bank || !name) { showToast('請填寫銀行與卡片名稱'); return; }
+
+  const rules = Array.from(document.querySelectorAll('#card-rules-editor .rule-row')).map(row => ({
+    id: row.querySelector('.r-id').value,
+    name: row.querySelector('.r-name').value.trim() || '一般消費',
+    region: row.querySelector('.r-region').value,
+    baseRate: Number(row.querySelector('.r-base').value) || 0,
+    bonusRate: Number(row.querySelector('.r-bonus').value) || 0,
+    capAmount: Math.round(Number(row.querySelector('.r-cap').value) || 0),
+    capType: row.querySelector('.r-captype').value,
+    requirement: row.querySelector('.r-req').value
+  }));
+
+  const existing = id ? state.cards.find(c => c.id === id) : null;
+  const cardData = {
+    id: id || uid('card'),
+    bank,
+    name,
+    stmtDay: document.getElementById('card-stmt-day').value,
+    dueDay: document.getElementById('card-due-day').value,
+    usage: document.getElementById('card-usage').value.trim(),
+    isDual: document.getElementById('card-is-dual').checked,
+    excludeEU: document.getElementById('card-exclude-eu').checked,
+    period: existing?.period || '自訂規則',
+    officialUrl: existing?.officialUrl || '',
+    rules
+  };
+
+  if (id) {
+    const idx = state.cards.findIndex(c => c.id === id);
+    if (idx !== -1) state.cards[idx] = cardData;
+  } else {
+    state.cards.unshift(cardData);
+  }
+  saveState();
+  closeModal('card-modal');
+  renderCards();
+  showToast(id ? '已更新卡片' : '已新增卡片');
+}
+
+function deleteCard(id) {
+  openConfirmModal('刪除信用卡', '確定刪除此信用卡？（已記帳的歷史明細不會被刪除）', () => {
+    state.cards = state.cards.filter(c => c.id !== id);
+    saveState();
+    renderCards();
+    showToast('已刪除卡片');
+  });
+}
+
+// ==================== BACKUP / RESTORE / CLEAR ====================
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `旅遊記帳備份_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  showToast('已匯出 JSON 備份');
+}
+
+function importData(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (parsed && Array.isArray(parsed.cards) && Array.isArray(parsed.trips)) {
+        state = { ...state, ...parsed };
+        saveState();
+        renderTracker();
+        renderCards();
+        showToast('已成功匯入備份');
+      } else {
+        showToast('備份檔案格式不正確');
+      }
+    } catch {
+      showToast('無法解析 JSON 檔案');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function confirmClearAllData() {
+  openConfirmModal('清空全部資料', '確定要清空所有信用卡、旅程、記帳與還款資料，恢復成空白分享版嗎？', () => {
+    localStorage.removeItem(STORAGE_KEY);
+    state = {
+      activeTab: 'tracker',
+      selectedTripId: '',
+      capMonth: new Date().toISOString().slice(0, 7),
+      groupBy: 'date',
+      cards: [],
+      trips: [],
+      expenses: [],
+      repayments: []
+    };
+    renderTracker();
+    renderCards();
+    showToast('已清空所有資料');
+  });
+}
+
+// ==================== INITIALIZATION ====================
+window.addEventListener('DOMContentLoaded', () => {
+  loadState();
+  switchTab(state.activeTab || 'tracker');
+});
+</script>
+</body>
+</html>
