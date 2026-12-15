@@ -440,14 +440,15 @@
 
       <!-- OCR Draft Banner -->
       <div id="ocr-draft-banner" class="hidden rounded-xl bg-[#FDF0F4] border border-[#F8D7E0] p-3 text-xs text-[#8F3A52] space-y-1">
-        <div class="font-bold">📷 收據辨識草稿（尚未儲存）</div>
-        <p>已自動將店名與品項翻譯為中文，請確認下方卡片、回饋規則、旅程、分帳與手續費後再點擊「確認儲存」。</p>
+        <div id="ocr-draft-title" class="font-bold">📷 收據辨識草稿（尚未儲存）</div>
+        <p id="ocr-draft-desc">已自動帶入辨識結果，請對照上方收據預覽確認店名、金額、卡片、回饋規則、分帳與手續費後再點擊「確認儲存」。</p>
       </div>
 
       <!-- OCR Loading -->
       <div id="ocr-loading-banner" class="hidden rounded-xl bg-[#FFF5EC] border border-[#FDE3CE] p-4 text-center space-y-2">
         <div class="inline-block w-5 h-5 border-2 border-[#E8745B] border-t-transparent rounded-full animate-spin"></div>
-        <div class="text-xs font-bold text-[#B85038]">正在辨識收據並翻譯成中文，請稍候...</div>
+        <div id="ocr-loading-text" class="text-xs font-bold text-[#B85038]">正在準備免費辨識引擎...</div>
+        <div class="text-[11px] text-[#7C6D68]">完全免申請金鑰，首次使用需幾秒下載字庫</div>
       </div>
 
       <!-- Receipt Image Preview -->
@@ -697,9 +698,9 @@
 
         <!-- Note -->
         <div>
-          <label class="block font-bold text-[#3A2E2B] mb-1">備註（選填）</label>
-          <input type="text" id="exp-note" placeholder="簡短備註..."
-            class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm" />
+          <label class="block font-bold text-[#3A2E2B] mb-1">備註 / 購買內容（選填）</label>
+          <textarea id="exp-note" rows="2" placeholder="購買品項或簡短備註..."
+            class="w-full bg-[#FDF8F2] border border-[#E8D9CB] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#E8745B]"></textarea>
         </div>
       </div>
 
@@ -1652,6 +1653,8 @@ function renderExpenseList(expenses) {
             <div class="text-[11px] text-[#7C6D68] shrink-0">${escapeHtml(e.date)}</div>
           </div>
 
+          ${e.note ? `<div class="text-[11px] text-[#5C4E49] bg-white/65 rounded-lg px-2.5 py-1.5 leading-relaxed">📝 ${escapeHtml(e.note)}</div>` : ''}
+
           <div class="space-y-1 pt-1">
             ${numbersHtml}
           </div>
@@ -1912,6 +1915,8 @@ function openExpenseModal(editId = '', draftData = null, keepPreview = false) {
 
   if (exp && exp.paymentType === 'card' && exp.cardId) {
     paySel.value = `card:${exp.cardId}`;
+  } else if (!exp && draftData?.isCardPayment && state.cards.length > 0) {
+    paySel.value = `card:${state.cards[0].id}`;
   } else {
     paySel.value = 'cash';
   }
@@ -2066,39 +2071,65 @@ function updateExpensePreview() {
     preview.classList.add('hidden');
     return;
   }
-  const twd = Math.round(Number(document.getElementById('exp-twd-amount').value) || 0);
+
   const isCash = document.getElementById('exp-payment').value === 'cash';
+  const rawTwd = Math.round(Number(document.getElementById('exp-twd-amount').value) || 0);
+  const pointsDeduct = Math.round(Number(document.getElementById('exp-points-deduct').value) || 0);
+  const taxMethod = document.getElementById('exp-tax-method').value;
+  const taxActual = taxMethod === 'instant' ? Math.round(Number(document.getElementById('exp-tax-actual').value) || 0) : 0;
+  const qualifyingSpend = Math.max(0, rawTwd - pointsDeduct - taxActual);
   const feeRate = isCash ? 0 : (Number(document.getElementById('exp-fee-rate').value) || 0);
-  const fee = Math.round(twd * (feeRate / 100));
-  const total = twd + fee;
-  const n = Math.max(1, parseInt(document.getElementById('exp-split-count').value, 10) || 1);
-  const per = Math.round(total / n);
-  const owe = mode === 'exclude_me' ? total : Math.round(total * (n - 1) / n);
-  preview.textContent = `預估每人 NT$ ${fmtInt(per)} · 我應收 NT$ ${fmtInt(owe)}`;
+  const feeTwd = isCash ? 0 : Math.round(qualifyingSpend * (feeRate / 100));
+  const billTotal = isCash ? Math.max(0, rawTwd - taxActual) : qualifyingSpend + feeTwd;
+
+  const count = Math.max(1, parseInt(document.getElementById('exp-split-count').value, 10) || 1);
+  const perPerson = Math.round(billTotal / count);
+  const othersOwe = mode === 'exclude_me' ? billTotal : Math.round(billTotal * (count - 1) / count);
+
+  const curr = document.getElementById('exp-currency').value;
+  const fxAmt = Number(document.getElementById('exp-foreign-amount').value) || 0;
+  const fxText = (curr !== 'TWD' && fxAmt > 0) ? ` (${curr} ${fmtNum(fxAmt / count, 2)})` : '';
+
+  preview.textContent = mode === 'exclude_me'
+    ? `不含我 ${count} 人均分：每人 NT$ ${fmtInt(perPerson)}${fxText} · 我應收 NT$ ${fmtInt(othersOwe)}`
+    : `${count} 人均分（含我）：每人 NT$ ${fmtInt(perPerson)}${fxText} · 我應收 NT$ ${fmtInt(othersOwe)}`;
   preview.classList.remove('hidden');
 }
 
 function saveExpense() {
+  if (!state.selectedTripId) {
+    showToast('請先建立一趟旅程');
+    return;
+  }
   const id = document.getElementById('exp-id').value;
-  const title = document.getElementById('exp-title').value.trim();
   const date = document.getElementById('exp-date').value;
+  const title = document.getElementById('exp-title').value.trim();
   const payVal = document.getElementById('exp-payment').value;
   const isCash = payVal === 'cash';
   const isDual = !isCash && document.getElementById('exp-dual-currency').checked;
-  const twdRaw = document.getElementById('exp-twd-amount').value;
-  const fxRaw = document.getElementById('exp-foreign-amount').value;
+  const currency = document.getElementById('exp-currency').value;
+  const foreignAmount = Number(document.getElementById('exp-foreign-amount').value) || 0;
+  const twdInput = document.getElementById('exp-twd-amount').value;
+  const twdAmount = Math.round(Number(twdInput) || 0);
 
-  if (!title) { showToast('請輸入店名或項目'); return; }
-  if (!date) { showToast('請選擇消費日期'); return; }
-  if (!isDual && (twdRaw === '' || Number(twdRaw) < 0)) {
-    showToast('請輸入正確的台幣金額');
+  if (!date || !title) {
+    showToast('請填寫消費日期與店名／項目');
+    return;
+  }
+  if (!isDual && (twdInput === '' || twdAmount < 0)) {
+    showToast('請填寫金額');
+    return;
+  }
+  if (isDual && foreignAmount <= 0 && twdAmount <= 0) {
+    showToast('請填寫外幣金額或台幣參考金額');
     return;
   }
 
-  const cat = document.getElementById('exp-category').value;
-  let platform = document.getElementById('exp-platform').value || '';
-  if (platform === '其他') {
-    platform = document.getElementById('exp-platform-custom').value.trim() || '其他';
+  const category = document.getElementById('exp-category').value;
+  let platform = '';
+  if (PLATFORM_OPTIONS[category]) {
+    const pVal = document.getElementById('exp-platform').value;
+    platform = pVal === '其他' ? document.getElementById('exp-platform-custom').value.trim() : pVal;
   }
 
   const taxMethod = document.getElementById('exp-tax-method').value;
@@ -2112,23 +2143,23 @@ function saveExpense() {
   };
 
   const existing = id ? state.expenses.find(e => e.id === id) : null;
-  const record = {
+  const expObj = {
     id: id || uid('exp'),
     tripId: state.selectedTripId,
     date,
     phase: document.getElementById('exp-phase').value,
-    category: cat,
+    category,
     platform,
-    hotelStage: cat === '住宿' ? document.getElementById('exp-hotel-stage').value : '',
-    hotelRef: cat === '住宿' ? document.getElementById('exp-hotel-ref').value.trim() : '',
+    hotelStage: category === '住宿' ? document.getElementById('exp-hotel-stage').value : '',
+    hotelRef: category === '住宿' ? document.getElementById('exp-hotel-ref').value.trim() : '',
     title,
     paymentType: isCash ? 'cash' : 'card',
     cardId: isCash ? '' : payVal.replace('card:', ''),
     ruleId: isCash ? '' : document.getElementById('exp-rule').value,
     isDualCurrency: isDual,
-    currency: document.getElementById('exp-currency').value,
-    foreignAmount: fxRaw !== '' ? Number(fxRaw) : 0,
-    twdAmount: Math.round(Number(twdRaw) || 0), // Strict integer storage
+    currency,
+    foreignAmount: currency === 'TWD' ? 0 : foreignAmount,
+    twdAmount,
     feeRate: isCash ? 0 : (Number(document.getElementById('exp-fee-rate').value) || 0),
     splitMode: document.getElementById('exp-split-mode').value,
     splitCount: Math.max(1, parseInt(document.getElementById('exp-split-count').value, 10) || 1),
@@ -2142,20 +2173,25 @@ function saveExpense() {
 
   if (id) {
     const idx = state.expenses.findIndex(e => e.id === id);
-    if (idx !== -1) state.expenses[idx] = record;
+    if (idx !== -1) state.expenses[idx] = expObj;
   } else {
-    state.expenses.unshift(record);
+    state.expenses.unshift(expObj);
   }
 
-  state.capMonth = date.slice(0, 7);
+  // Auto sync capMonth to saved expense month if it's a card expense
+  if (!isCash && date.length >= 7) {
+    state.capMonth = date.slice(0, 7);
+  }
+
   saveState();
   closeModal('expense-modal');
+  clearReceiptPreview();
   renderTracker();
   showToast(id ? '已更新記帳' : '已儲存記帳');
 }
 
 function deleteExpense(id) {
-  openConfirmModal('刪除記帳', '確定刪除此筆記帳？若為退款／退票，建議使用「退款/退票」保留原紀錄。', () => {
+  openConfirmModal('刪除記帳', '確定要刪除這筆消費記錄嗎？', () => {
     state.expenses = state.expenses.filter(e => e.id !== id);
     saveState();
     renderTracker();
@@ -2163,17 +2199,18 @@ function deleteExpense(id) {
   });
 }
 
-// ==================== REFUND MODAL ====================
+// ==================== REFUND / CANCELLATION ====================
 function openRefundModal(expId) {
   const exp = state.expenses.find(e => e.id === expId);
   if (!exp) return;
-  document.getElementById('refund-exp-id').value = expId;
-  document.getElementById('refund-type').value = exp.refund?.type || 'partial';
-  document.getElementById('refund-amount').value = exp.refund?.amount ?? exp.twdAmount;
-  document.getElementById('refund-people').value = exp.refund?.people || 0;
-  document.getElementById('refund-clawback').value = exp.refund?.clawback || 0;
-  document.getElementById('refund-fee-status').value = exp.refund?.feeStatus || '待確認';
-  document.getElementById('refund-note').value = exp.refund?.note || '';
+  const r = exp.refund || {};
+  document.getElementById('refund-exp-id').value = exp.id;
+  document.getElementById('refund-type').value = r.type || 'partial';
+  document.getElementById('refund-amount').value = r.amount || '';
+  document.getElementById('refund-people').value = r.people || '';
+  document.getElementById('refund-clawback').value = r.clawback || '';
+  document.getElementById('refund-fee-status').value = r.feeStatus || '待確認';
+  document.getElementById('refund-note').value = r.note || '';
   document.getElementById('refund-modal').classList.remove('hidden');
 }
 
@@ -2181,23 +2218,32 @@ function saveRefund() {
   const expId = document.getElementById('refund-exp-id').value;
   const exp = state.expenses.find(e => e.id === expId);
   if (!exp) return;
-  exp.refund = {
-    type: document.getElementById('refund-type').value,
-    amount: Math.round(Number(document.getElementById('refund-amount').value) || 0),
-    people: parseInt(document.getElementById('refund-people').value, 10) || 0,
-    clawback: Math.round(Number(document.getElementById('refund-clawback').value) || 0),
-    feeStatus: document.getElementById('refund-fee-status').value,
-    note: document.getElementById('refund-note').value.trim()
-  };
+
+  const amount = Math.round(Number(document.getElementById('refund-amount').value) || 0);
+  if (amount <= 0) {
+    exp.refund = null;
+  } else {
+    exp.refund = {
+      type: document.getElementById('refund-type').value,
+      amount,
+      people: parseInt(document.getElementById('refund-people').value, 10) || 0,
+      clawback: Math.round(Number(document.getElementById('refund-clawback').value) || 0),
+      feeStatus: document.getElementById('refund-fee-status').value,
+      note: document.getElementById('refund-note').value.trim()
+    };
+  }
   saveState();
   closeModal('refund-modal');
   renderTracker();
-  showToast('已記錄退款／退票');
+  showToast('已更新退款記錄');
 }
 
-// ==================== REPAYMENT CRUD ====================
+// ==================== REPAYMENTS ====================
 function openRepaymentModal() {
-  if (!state.selectedTripId) { showToast('請先建立旅程'); return; }
+  if (!state.selectedTripId) {
+    showToast('請先建立一趟旅程');
+    return;
+  }
   document.getElementById('repay-payer').value = '';
   document.getElementById('repay-amount').value = '';
   document.getElementById('repay-date').value = new Date().toISOString().slice(0, 10);
@@ -2209,10 +2255,12 @@ function openRepaymentModal() {
 function saveRepayment() {
   const payer = document.getElementById('repay-payer').value.trim();
   const amount = Math.round(Number(document.getElementById('repay-amount').value) || 0);
-  if (!payer || amount <= 0) { showToast('請填寫還款人與金額'); return; }
-
+  if (!payer || amount <= 0) {
+    showToast('請填寫還款人與金額');
+    return;
+  }
   state.repayments.unshift({
-    id: uid('rep'),
+    id: uid('repay'),
     tripId: state.selectedTripId,
     payer,
     amount,
@@ -2226,35 +2274,309 @@ function saveRepayment() {
   showToast('已新增還款記錄');
 }
 
+function deleteRepayment(id) {
+  openConfirmModal('刪除還款', '確定刪除此筆還款記錄？', () => {
+    state.repayments = state.repayments.filter(r => r.id !== id);
+    saveState();
+    renderTracker();
+    showToast('已刪除還款記錄');
+  });
+}
+
 function settleAllRepayment() {
   const tripExpenses = state.expenses.filter(e => e.tripId === state.selectedTripId);
-  const orig = tripExpenses.reduce((s, e) => s + calcExpenseMetrics(e).othersOwe, 0);
-  const paid = state.repayments.filter(r => r.tripId === state.selectedTripId).reduce((s, r) => s + Math.round(Number(r.amount) || 0), 0);
-  const unpaid = Math.max(0, orig - paid);
+  const origReceivable = tripExpenses.reduce((s, e) => s + calcExpenseMetrics(e).othersOwe, 0);
+  const repaidTotal = state.repayments
+    .filter(r => r.tripId === state.selectedTripId)
+    .reduce((s, r) => s + Math.round(Number(r.amount) || 0), 0);
+  const unpaid = Math.max(0, origReceivable - repaidTotal);
   if (unpaid <= 0) return;
 
-  state.repayments.unshift({
-    id: uid('rep'),
-    tripId: state.selectedTripId,
-    payer: '旅伴（一次結清）',
-    amount: unpaid,
-    date: new Date().toISOString().slice(0, 10),
-    method: '轉帳',
-    note: '一次結清剩餘欠款'
+  openConfirmModal('一次結清欠款', `確定新增一筆 NT$ ${fmtInt(unpaid)} 的結清還款記錄嗎？`, () => {
+    state.repayments.unshift({
+      id: uid('repay'),
+      tripId: state.selectedTripId,
+      payer: '旅伴結清',
+      amount: unpaid,
+      date: new Date().toISOString().slice(0, 10),
+      method: '轉帳',
+      note: '一次結清剩餘欠款'
+    });
+    saveState();
+    renderTracker();
+    showToast('已結清所有欠款');
   });
-  saveState();
-  renderTracker();
-  showToast('已一次結清剩餘欠款');
 }
 
-function deleteRepayment(id) {
-  state.repayments = state.repayments.filter(r => r.id !== id);
-  saveState();
-  renderTracker();
-  showToast('已刪除還款記錄');
+// ==================== RECEIPT OCR (KEYLESS CLIENT-SIDE TESSERACT.JS + FREE TRANSLATE) ====================
+const RECEIPT_STORE_MAP = [
+  { keys: ['ダイコク', 'daikoku'], name: '大國藥妝', category: '購物' },
+  { keys: ['マツモトキヨシ', 'matsumoto', '松本清'], name: '松本清藥妝', category: '購物' },
+  { keys: ['サンドラッグ', 'sundrug'], name: '尚都樂客藥妝', category: '購物' },
+  { keys: ['ツルハ', 'tsuruha'], name: '鶴羽藥妝', category: '購物' },
+  { keys: ['ココカラ', 'cocokara'], name: '可開嘉來藥妝', category: '購物' },
+  { keys: ['スギ薬局', 'sugi'], name: '杉藥局', category: '購物' },
+  { keys: ['ドン・キホーテ', 'ドンキ', 'don quijote', 'donki'], name: '唐吉訶德', category: '購物' },
+  { keys: ['ビックカメラ', 'bic camera', 'biccamera'], name: 'Bic Camera', category: '購物' },
+  { keys: ['ヨドバシ', 'yodobashi'], name: '友都八喜', category: '購物' },
+  { keys: ['ユニクロ', 'uniqlo'], name: 'UNIQLO', category: '購物' },
+  { keys: ['ジーユー', 'g.u.'], name: 'GU', category: '購物' },
+  { keys: ['無印良品', 'muji'], name: '無印良品', category: '購物' },
+  { keys: ['ダイソー', 'daiso', '大創'], name: '大創 DAISO', category: '小物' },
+  { keys: ['セリア', 'seria'], name: 'Seria 百元店', category: '小物' },
+  { keys: ['キャンドゥ', 'can do'], name: 'Can Do 百元店', category: '小物' },
+  { keys: ['ロフト', 'loft'], name: 'Loft 生活雜貨', category: '小物' },
+  { keys: ['ハンズ', 'hands'], name: '台隆手創館 HANDS', category: '小物' },
+  { keys: ['セブン-イレブン', 'セブンイレブン', '7-eleven', 'seven-eleven'], name: '7-ELEVEN', category: '餐飲' },
+  { keys: ['ファミリーマート', 'familymart', '全家'], name: '全家便利商店', category: '餐飲' },
+  { keys: ['ローソン', 'lawson'], name: 'LAWSON 超商', category: '餐飲' },
+  { keys: ['スターバックス', 'starbucks', '星巴克'], name: '星巴克', category: '餐飲' },
+  { keys: ['マクドナルド', 'mcdonald', '麥當勞'], name: '麥當勞', category: '餐飲' },
+  { keys: ['一蘭', 'ichiran'], name: '一蘭拉麵', category: '餐飲' },
+  { keys: ['スシロー', 'sushiro', '壽司郎'], name: '壽司郎', category: '餐飲' },
+  { keys: ['くら寿司', 'kura sushi', '藏壽司'], name: '藏壽司', category: '餐飲' },
+  { keys: ['吉野家', 'yoshinoya'], name: '吉野家', category: '餐飲' },
+  { keys: ['松屋', 'matsuya'], name: '松屋', category: '餐飲' },
+  { keys: ['すき家', 'sukiya'], name: 'すき家', category: '餐飲' },
+  { keys: ['鳥貴族', 'torikizoku'], name: '鳥貴族', category: '餐飲' },
+  { keys: ['叙々苑', '敘敘苑'], name: '敘敘苑燒肉', category: '餐飲' },
+  { keys: ['イオン', 'aeon'], name: 'AEON 超市', category: '購物' },
+  { keys: ['業務スーパー'], name: '業務超市', category: '購物' },
+  { keys: ['大丸', 'daimaru'], name: '大丸百貨', category: '購物' },
+  { keys: ['高島屋', 'takashimaya'], name: '高島屋百貨', category: '購物' },
+  { keys: ['三越', '伊勢丹', 'mitsukoshi', 'isetan'], name: '三越伊勢丹百貨', category: '購物' },
+  { keys: ['olive young', '올리브영'], name: 'Olive Young 藥妝', category: '購物' },
+  { keys: ['gs25'], name: 'GS25 超商', category: '餐飲' },
+  { keys: ['lotte', '롯데'], name: '樂天超市／百貨', category: '購物' },
+  { keys: ['ドラッグ', '薬局', 'drug'], name: '日本藥妝店', category: '購物' },
+  { keys: ['新幹線', 'jr西日本', 'jr東日本', 'jr東海', 'メトロ', 'metro', 'suica', 'icoca', 'pasmo'], name: '大眾交通', category: '交通' },
+  { keys: ['タクシー', 'taxi'], name: '計程車', category: '交通' },
+  { keys: ['ホテル', 'hotel', 'inn', '飯店', '旅店'], name: '飯店住宿', category: '住宿' }
+];
+
+let _tesseractLibPromise = null;
+function loadTesseractLib() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (_tesseractLibPromise) return _tesseractLibPromise;
+  _tesseractLibPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('OCR 載入失敗'));
+    script.onerror = () => reject(new Error('無法連線載入免費辨識引擎'));
+    document.head.appendChild(script);
+  });
+  return _tesseractLibPromise;
 }
 
-// ==================== RECEIPT OCR (GEMINI API) ====================
+// Downscale and boost contrast on offscreen canvas for faster & cleaner mobile OCR
+function preprocessReceiptImage(dataUrl) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const maxWidth = 1400;
+      const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.filter = 'grayscale(100%) contrast(135%)';
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', 0.88));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+// Parse raw OCR text into structured Chinese draft fields
+function parseReceiptText(rawText, defaultCurrency = 'TWD') {
+  const text = (rawText || '').replace(/\r/g, '\n');
+  const lower = text.toLowerCase();
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+
+  // 1. Store name & category from dictionary
+  let storeName = '';
+  let category = '購物';
+  for (const item of RECEIPT_STORE_MAP) {
+    if (item.keys.some(k => lower.includes(k.toLowerCase()))) {
+      storeName = item.name;
+      category = item.category;
+      break;
+    }
+  }
+  if (!storeName) {
+    if (/レストラン|食堂|カフェ|cafe|coffee|ramen|ラーメン|居酒屋|餐|麵|飯|飲/i.test(text)) {
+      category = '餐飲';
+    }
+  }
+
+  // 2. Currency detection
+  let currency = defaultCurrency || 'TWD';
+  if (/統一發票|新台幣|NT\$|TWD/i.test(text)) {
+    currency = 'TWD';
+  } else if (/[¥￥円]|税込|税抜|消費税|お買上|合計|JPY/i.test(text)) {
+    currency = 'JPY';
+  } else if (/[₩원]|KRW/i.test(text)) {
+    currency = 'KRW';
+  } else if (/€|EUR/i.test(text)) {
+    currency = 'EUR';
+  } else if (/HK\$|HKD/i.test(text)) {
+    currency = 'HKD';
+  } else if (/฿|THB/i.test(text)) {
+    currency = 'THB';
+  } else if (/USD/i.test(text)) {
+    currency = 'USD';
+  }
+
+  // 3. Date extraction (supports YYYY/MM/DD, 26/11/29, 115年12月15日, etc.)
+  let date = '';
+  const datePatterns = [
+    /(20\d{2})\s*[\/\-\.年]\s*(\d{1,2})\s*[\/\-\.月]\s*(\d{1,2})/,
+    /(1[0-2]\d)\s*[\/\-\.年]\s*(\d{1,2})\s*[\/\-\.月]\s*(\d{1,2})/,
+    /(?:^|\D)(\d{2})\s*[\/\-\.年]\s*(\d{1,2})\s*[\/\-\.月]\s*(\d{1,2})(?:\D|$)/
+  ];
+  for (let i = 0; i < datePatterns.length; i++) {
+    const m = text.match(datePatterns[i]);
+    if (m) {
+      let y = parseInt(m[1], 10);
+      const mo = parseInt(m[2], 10);
+      const d = parseInt(m[3], 10);
+      if (i === 1) y += 1911; // ROC year
+      if (i === 2) y += 2000; // 2-digit year e.g. 26/11/29
+      if (y >= 2020 && y <= 2035 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+        date = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        break;
+      }
+    }
+  }
+
+  // 4. Total amount extraction
+  const extractMoneyNums = (str) => {
+    const cleaned = str.replace(/[¥￥$€₩]/g, ' ').replace(/,\s+/g, ',');
+    const matches = cleaned.match(/\b\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?\b|\b\d{2,7}(?:\.\d{1,2})?\b/g) || [];
+    return matches
+      .map(s => Number(s.replace(/,/g, '')))
+      .filter(n => !isNaN(n) && n > 0 && n < 5000000);
+  };
+
+  let amount = '';
+  const totalRegex = /合\s*計|総\s*計|お買上|お会計|總\s*計|應\s*付|實\s*付|クレジット|visa|master|jcb|total|grand\s*total/i;
+  const excludeRegex = /登録番号|電話|tel|jan|バーコード|ポイント|点\s*数|消費税|税率|対象|値引|割引|お預|お釣/i;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (totalRegex.test(line) && !excludeRegex.test(line)) {
+      let nums = extractMoneyNums(line);
+      if (nums.length === 0 && i + 1 < lines.length) {
+        nums = extractMoneyNums(lines[i + 1]);
+      }
+      if (nums.length > 0) {
+        amount = Math.max(...nums);
+        break;
+      }
+    }
+  }
+
+  // Fallback: largest reasonable ¥/currency-prefixed number
+  if (!amount) {
+    const currMatches = text.match(/[¥￥$€₩]\s*[\d,]+(?:\.\d{1,2})?/g) || [];
+    const currNums = currMatches
+      .map(s => Number(s.replace(/[^0-9.]/g, '')))
+      .filter(n => !isNaN(n) && n > 0 && n < 5000000);
+    if (currNums.length > 0) {
+      amount = Math.max(...currNums);
+    }
+  }
+
+  // 5. Card payment hint
+  const isCardPayment = /visa|master|jcb|amex|クレジット|credit|信用卡|一括/i.test(text);
+
+  // 6. Extract purchased product lines for Chinese translation
+  const rawItems = extractReceiptItems(lines);
+
+  return {
+    storeName,
+    date,
+    amount: amount || '',
+    currency,
+    category,
+    isCardPayment,
+    rawItems,
+    note: ''
+  };
+}
+
+// Filter OCR lines to keep likely purchased item names
+function extractReceiptItems(lines) {
+  const skipRegex = /登録番号|領収|レシート|電話|tel|fax|www\.|http|担当|レジ|〒|県|府|都|市|区|町|丁目|番地|合計|小計|総計|消費税|内税|外税|税率|対象|税抜|税込|お買上|点数|お預|お釣|クレジット|visa|master|jcb|amex|楽天|ポイント|値引|割引|クーポン|本体|単価|軽減税率|ご利用|ありがとう|発行|日時|時刻|時間|店舗|支店|営業|カード|一括|承認|端末|番号|会員|統一發票|買受人|賣方|統編|隨機碼|總計|應付|實付|找零|現金|刷卡/i;
+  const items = [];
+  const seen = new Set();
+
+  for (const rawLine of lines) {
+    if (skipRegex.test(rawLine)) continue;
+    // Skip pure date/time/barcode/price lines
+    if (/^\d{2,4}[\/\-\.]\d{1,2}[\/\-\.]\d{1,2}/.test(rawLine)) continue;
+    if (/^\d{8,14}$/.test(rawLine.replace(/\s+/g, ''))) continue;
+
+    // Clean leading barcodes & trailing prices/symbols
+    let cleaned = rawLine
+      .replace(/^\d{8,14}\s*/, '')
+      .replace(/[¥￥$€₩]\s*[\d,]+(?:\.\d{1,2})?.*$/, '')
+      .replace(/\s+[\d,]{2,6}\s*[※*円]?$/, '')
+      .replace(/^[*\-•・※#【】\[\]()（）\s]+|[*\-•・※#【】\[\]()（）\s]+$/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+
+    // Must contain at least 2 meaningful letters/CJK characters and not be mostly digits/punctuation
+    const meaningfulChars = (cleaned.match(/[A-Za-z\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/g) || []).length;
+    if (cleaned.length < 2 || cleaned.length > 42 || meaningfulChars < 2) continue;
+    if (/^[\d\s.,:%\/\-]+$/.test(cleaned)) continue;
+
+    const key = cleaned.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      items.push(cleaned);
+    }
+    if (items.length >= 8) break;
+  }
+  return items;
+}
+
+// Free keyless translation of receipt items into Traditional Chinese (zh-TW)
+async function translateItemsToZhTW(items) {
+  if (!items || items.length === 0) return '';
+  const joined = items.join('\n');
+
+  // Primary: Google Translate free keyless endpoint (CORS-friendly)
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=zh-TW&dt=t&q=${encodeURIComponent(joined)}`;
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && Array.isArray(data[0])) {
+        const translatedBlock = data[0].map(seg => seg[0] || '').join('');
+        const translatedList = translatedBlock
+          .split('\n')
+          .map(s => s.trim())
+          .filter(Boolean);
+        if (translatedList.length > 0) {
+          return [...new Set(translatedList)].join('、');
+        }
+      }
+    }
+  } catch (e) {
+    console.warn('Free translation fallback triggered:', e);
+  }
+
+  // Fallback if offline: return cleaned items directly
+  return items.join('、');
+}
+
 function triggerReceiptUpload(source = 'gallery') {
   if (!state.selectedTripId && state.trips.length === 0) {
     showToast('請先建立一趟旅程');
@@ -2296,55 +2618,59 @@ async function handleReceiptFile(event) {
   document.getElementById('ocr-preview-img').src = dataUrl;
   document.getElementById('ocr-preview-wrap').classList.remove('hidden');
   document.getElementById('ocr-loading-banner').classList.remove('hidden');
+  const loadingText = document.getElementById('ocr-loading-text');
+  loadingText.textContent = '正在載入免費辨識引擎...';
 
   try {
-    const base64Data = dataUrl.split(',')[1];
-    const prompt = `請辨識這張旅遊收據，並嚴格回傳 JSON（不要包含 markdown 標記）。
-要求：
-1. storeName: 店名，請翻譯為簡短自然的繁體中文（不要整段原文）。
-2. date: 消費日期，格式 YYYY-MM-DD（若無則留空）。
-3. amount: 總金額數字（純數字）。
-4. currency: 幣別 ISO 代碼（如 JPY, TWD, KRW, USD, EUR）。
-5. category: 從以下擇一：住宿、機票、交通、租車油資 ETC、餐飲、購物、小物、門票活動、其他。
-6. note: 品項摘要，請翻譯為簡短繁體中文（20字內，不要整段原文）。`;
+    const Tesseract = await loadTesseractLib();
+    loadingText.textContent = '正在最佳化收據影像...';
+    const processedImg = await preprocessReceiptImage(dataUrl);
 
-    const apiKey = "";
-    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-    const payload = {
-      contents: [{
-        role: 'user',
-        parts: [
-          { text: prompt },
-          { inlineData: { mimeType: file.type || 'image/jpeg', data: base64Data } }
-        ]
-      }],
-      generationConfig: { responseMimeType: 'application/json' }
-    };
+    const result = await Tesseract.recognize(processedImg, 'jpn+chi_tra+eng', {
+      logger: (m) => {
+        if (m.status === 'loading tesseract core' || m.status === 'loading language traineddata') {
+          const pct = Math.round((m.progress || 0) * 100);
+          loadingText.textContent = `首次下載免費字庫中 ${pct}%...`;
+        } else if (m.status === 'recognizing text') {
+          const pct = Math.round((m.progress || 0) * 100);
+          loadingText.textContent = `正在辨識收據文字 ${pct}%...`;
+        }
+      }
+    });
 
-    let response;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (response.ok) break;
-      await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+    const rawText = result?.data?.text || '';
+    const currentTrip = state.trips.find(t => t.id === state.selectedTripId);
+    const parsed = parseReceiptText(rawText, currentTrip?.currency || 'TWD');
+
+    // Translate extracted purchased items into Traditional Chinese for the Note field
+    if (parsed.rawItems && parsed.rawItems.length > 0) {
+      loadingText.textContent = '正在將購買內容翻譯成中文...';
+      const zhItems = await translateItemsToZhTW(parsed.rawItems);
+      parsed.note = zhItems || (parsed.storeName ? `${parsed.storeName}消費` : '');
+    } else if (parsed.storeName) {
+      parsed.note = `${parsed.storeName}消費`;
     }
 
-    if (!response || !response.ok) throw new Error('辨識服務暫時無法使用');
-
-    const result = await response.json();
-    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) throw new Error('無法取得辨識結果');
-
-    const parsed = JSON.parse(text);
     openExpenseModal('', parsed, true);
-    showToast('收據辨識完成，請確認草稿後儲存');
+    const titleEl = document.getElementById('ocr-draft-title');
+    const descEl = document.getElementById('ocr-draft-desc');
+
+    if (parsed.amount || parsed.storeName || parsed.note) {
+      titleEl.textContent = '📷 已自動辨識收據與購買品項（尚未儲存）';
+      descEl.textContent = '已自動將店名與購買品項翻譯成中文填入備註，請對照上方收據預覽確認金額、卡片與分帳後再點擊「確認儲存」。';
+      showToast('收據與品項翻譯完成，請確認草稿後儲存');
+    } else {
+      titleEl.textContent = '📷 已載入收據圖片（未能自動抓出金額）';
+      descEl.textContent = '這張收據字體較細或反光，請直接對照上方收據預覽圖手動輸入店名、購買品項與金額後儲存。';
+      showToast('字體較難辨識，請對照預覽圖補填');
+    }
   } catch (err) {
+    console.error('Client OCR error:', err);
     document.getElementById('ocr-loading-banner').classList.add('hidden');
     document.getElementById('ocr-draft-banner').classList.remove('hidden');
-    showToast('已載入收據圖片，請對照預覽填寫並儲存');
+    document.getElementById('ocr-draft-title').textContent = '📷 已載入收據圖片（請對照填寫）';
+    document.getElementById('ocr-draft-desc').textContent = '目前網路無法載入免費辨識字庫，已為您顯示收據預覽圖，可直接對照輸入後儲存。';
+    showToast('已顯示收據預覽，請對照輸入');
   }
 }
 
