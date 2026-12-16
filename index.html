@@ -83,7 +83,7 @@
         <div>
           <h1 class="text-lg font-bold tracking-tight text-[#3A2E2B] flex items-center gap-1.5">
             <span>✈️</span> 信用卡回饋＋旅遊記帳
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FDE3CE] text-[#B85038]">分享版 v2.6</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FDE3CE] text-[#B85038]">分享版 v2.7</span>
           </h1>
         </div>
         <div class="text-[11px] text-[#7C6D68]" id="save-indicator">已自動儲存</div>
@@ -93,11 +93,11 @@
       <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#F4EAE0]">
         <button id="tab-btn-tracker" onclick="switchTab('tracker')"
           class="py-2 rounded-xl text-sm font-bold transition-all bg-[#FFFDF9] text-[#E8745B] shadow-sm">
-          1. 記帳統計
+1. 記帳統計
         </button>
         <button id="tab-btn-cards" onclick="switchTab('cards')"
           class="py-2 rounded-xl text-sm font-bold transition-all text-[#7C6D68] hover:text-[#3A2E2B]">
-          2. 信用卡對照
+2. 信用卡對照
         </button>
       </div>
     </div>
@@ -998,7 +998,7 @@ const PLATFORM_OPTIONS = {
   '門票活動': ['Klook', 'KKday', 'Trip.com', 'GetYourGuide', 'Viator', '易遊網', 'Agoda', '官網直購', '現場購票', '其他']
 };
 
-// Taiwan Mainstream Credit Card Library (Verified against official bank terms & EU exclusions as of 2026/12/15)
+// Taiwan Mainstream Credit Card Library (Verified against official bank terms & EU exclusions)
 const CARD_LIBRARY = [
   {
     id: 'ctbc_uniopen',
@@ -1006,7 +1006,7 @@ const CARD_LIBRARY = [
     name: 'UNIOPEN 聯名卡',
     usage: '統一集團 / 非歐洲海外實體',
     period: '2026/9/1～2026/12/31',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://www.ctbcbank.com/',
     isDual: false,
     excludeEU: true,
@@ -1032,7 +1032,7 @@ const CARD_LIBRARY = [
     name: 'LINE Pay 信用卡',
     usage: '海外實體 2.8% / 指定特店',
     period: '2026/1/1～2026/12/31',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://www.ctbcbank.com/',
     isDual: false,
     excludeEU: true,
@@ -1055,7 +1055,7 @@ const CARD_LIBRARY = [
     name: 'CUBE 卡',
     usage: '依消費每日切換權益（趣旅行/樂饗購）',
     period: '2026/7/1～2026/12/31',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://www.cathaybk.com.tw/cathaybk/personal/product/credit-card/cards/cube/',
     isDual: false,
     excludeEU: false,
@@ -1087,7 +1087,7 @@ const CARD_LIBRARY = [
     name: 'Unicard',
     usage: 'LINE Pay / 百大特店 / 日韓泰越',
     period: '2026/7/1～2026/12/31',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/unicard',
     isDual: false,
     excludeEU: true,
@@ -1123,19 +1123,19 @@ const CARD_LIBRARY = [
     bank: '玉山銀行',
     name: '熊本熊雙幣卡',
     usage: '日本消費 2.5% / 日本指定商店 8.5%',
-    period: '2026/7/1～2026/12/31',
-    updated: '2026/12/15',
+    period: '2026/7/1～2027/6/30',
+    updated: '2026/12/16',
     officialUrl: 'https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/kumamon-card',
     isDual: true,
     excludeEU: true,
-    regionNote: '海外地區：日本消費為主力；日圓雙幣卡直接扣日圓外幣帳戶（海外手續費依官方當期公告，預設 1.5%）。排除歐洲實體。',
-    cardNote: '雙幣卡須開立玉山日圓外幣帳戶；日本指定商店加碼 6% 需活動登錄。若當期有免手續費活動可於記帳時將費率改為 0。',
+    regionNote: '海外地區：日本一般 2.5% 無上限延至 2027/6/30；2027/1/1 起日本指定商店加碼 6% 每期上限調降為 400 元（可刷 NT$6,667）。排除歐洲實體。',
+    cardNote: '雙幣卡須開立玉山日圓外幣帳戶；日本指定商店加碼 6% 需活動登錄（2026/12/31 前上限 500 元/期，2027/1/1 起調降為 400 元/期）。',
     tiers: [
       {
-        tierName: '日圓雙幣卡方案',
+        tierName: '日圓雙幣卡方案（2027/1/1 起加碼上限 400 元/期）',
         rules: [
-          { region: '亞洲', name: '日本指定商店（藥妝/電器/交通卡儲值等）', baseRate: 2.5, bonusRate: 6, bonusCap: 500, capUnit: '元/期', needReg: true, note: '需登錄', detail: '日本一般 2.5% 無上限 + 指定商店加碼 6%（每期上限 500 元，可刷滿 NT$8,333）。海外手續費依銀行公告，預設 1.5%。' },
-          { region: '亞洲', name: '日本一般消費', baseRate: 2.5, bonusRate: 0, bonusCap: 0, capUnit: '無上限', needReg: false, note: '免登錄', detail: '日本地區消費 2.5% 現金回饋無上限。' },
+          { region: '亞洲', name: '日本指定商店 8.5%（2027/1/1起上限400元/期）', baseRate: 2.5, bonusRate: 6, bonusCap: 400, capUnit: '元/期', needReg: true, note: '需登錄', detail: '日本一般 2.5% 無上限 + 指定商店加碼 6%（2027/1/1 起每期上限 400 元，可刷滿 NT$6,667；2026/12/31 前上限 500 元）。' },
+          { region: '亞洲', name: '日本一般消費', baseRate: 2.5, bonusRate: 0, bonusCap: 0, capUnit: '無上限', needReg: false, note: '延至2027/6/30', detail: '日本地區消費 2.5% 無上限（含免 1.5% 海外服務費）。' },
           { region: '國內', name: '國內一般消費', baseRate: 1, bonusRate: 0, bonusCap: 0, capUnit: '無上限', needReg: false, note: '免登錄', detail: '國內一般消費 1% 現金回饋無上限。' },
           { region: '海外其他地區', name: '其他海外消費（非日本）', baseRate: 1, bonusRate: 0, bonusCap: 0, capUnit: '無上限', needReg: false, note: '排除歐洲實體', detail: '非日本海外一般 1%；歐洲實體不回饋。' }
         ]
@@ -1148,7 +1148,7 @@ const CARD_LIBRARY = [
     name: 'U Bear 信用卡',
     usage: '網購／旅遊平台／行動支付 3%',
     period: '2026/3/1～2027/2/28',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/u-bear',
     isDual: false,
     excludeEU: false,
@@ -1171,7 +1171,7 @@ const CARD_LIBRARY = [
     name: 'Pi 拍錢包信用卡',
     usage: '綁定 Pi 拍錢包 / 國內外 1%',
     period: '2026/3/1～2027/2/28',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/pi-card',
     isDual: false,
     excludeEU: true,
@@ -1192,12 +1192,12 @@ const CARD_LIBRARY = [
     bank: '台新銀行',
     name: 'Richart 卡（原太陽/玫瑰/FlyGo 整合）',
     usage: '切「玩旅刷」海外 3.3% 無上限（含歐洲）',
-    period: '2026/7/1～2026/12/31',
-    updated: '2026/12/15',
+    period: '2026/7/1～2027/12/31',
+    updated: '2026/12/16',
     officialUrl: 'https://www.taishinbank.com.tw/',
     isDual: false,
     excludeEU: false,
-    regionNote: '海外地區：包含歐盟／英國實體商店！切「玩旅刷」全球海外消費 3.3% 無上限。',
+    regionNote: '海外地區：包含歐盟／英國實體商店！切「玩旅刷」全球海外消費 3.3% 無上限（已公告延續至 2027/12/31）。',
     cardNote: '須設定台新帳戶自動扣繳信用卡帳單，並透過 Richart Life APP 切換對應權益方案。',
     tiers: [
       {
@@ -1217,7 +1217,7 @@ const CARD_LIBRARY = [
     name: '富邦 J 卡',
     usage: '日韓泰實體 3% 無上限＋登錄加碼',
     period: '2026/7/1～2026/12/31',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://www.fubon.com/banking/personal/credit_card/all_card/jcard/jcard.htm',
     isDual: false,
     excludeEU: true,
@@ -1241,7 +1241,7 @@ const CARD_LIBRARY = [
     name: 'Costco 聯名卡',
     usage: '好市多賣場 2% / 精選旅遊加碼',
     period: '2026/1/1～2026/12/31',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://www.fubon.com/banking/personal/credit_card/all_card/costco/costco.htm',
     isDual: false,
     excludeEU: false,
@@ -1265,7 +1265,7 @@ const CARD_LIBRARY = [
     name: '幣倍卡（雙幣）',
     usage: '海外一般 2% / 精選海外 6%（含歐洲）',
     period: '2026/7/1～2026/12/31',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/dual-currency.html',
     isDual: true,
     excludeEU: false,
@@ -1288,7 +1288,7 @@ const CARD_LIBRARY = [
     name: 'DAWHO 大戶現金回饋卡',
     usage: '海外 3% / 指定旅遊 8%（大戶等級）',
     period: '2026/7/1～2026/12/31',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://dawho.tw/hot/card/',
     isDual: false,
     excludeEU: false,
@@ -1309,21 +1309,21 @@ const CARD_LIBRARY = [
     id: 'dbs_eco',
     bank: '星展銀行',
     name: 'eco 永續卡',
-    usage: '日韓泰新美歐實體 5% / 海外一般 1.2%',
+    usage: '日韓泰新美歐實體 5% / 海外一般 1%',
     period: '2026/7/1～2026/12/31',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://www.dbs.com.tw/personal-zh/cards/credit-cards/dbs-eco-card',
     isDual: false,
     excludeEU: false,
-    regionNote: '海外地區：包含歐洲！日本、韓國、泰國、新加坡、美洲、歐洲實體消費皆享最高 5%。',
-    cardNote: '海外實體 5% 包含基本 1.2% 無上限＋指定地區加碼 3.8%（每期上限 800 點）。',
+    regionNote: '海外地區：包含歐洲！日本、韓國、泰國、新加坡、美洲、歐洲實體消費皆享最高 5%（1% 無上限＋4% 上限 600 點/期）。',
+    cardNote: '海外實體 5% 包含基本 1% 無上限＋指定地區加碼 4%（每期上限 600 點，可刷滿 NT$15,000）。',
     tiers: [
       {
-        tierName: '指定海外 5% 方案',
+        tierName: '指定海外 5% 方案（上限 600 點/期）',
         rules: [
-          { region: '亞洲', name: '日韓泰新實體商店', baseRate: 1.2, bonusRate: 3.8, bonusCap: 800, capUnit: '點/期', needReg: false, note: '免登錄', detail: '基本 1.2% 無上限 + 指定地區實體加碼 3.8%（上限 800 點/期，可刷滿 NT$21,053）。' },
-          { region: '海外其他地區', name: '歐洲／美洲實體商店', baseRate: 1.2, bonusRate: 3.8, bonusCap: 800, capUnit: '點/期', needReg: false, note: '含歐洲實體', detail: '與日韓泰新共用每期 800 點上限，歐洲實體消費首選之一。' },
-          { region: '國內', name: '國內一般消費', baseRate: 1.2, bonusRate: 0, bonusCap: 0, capUnit: '無上限', needReg: false, note: '免登錄', detail: '國內一般消費 1.2% 現金積點無上限。' }
+          { region: '亞洲', name: '日韓泰新實體商店', baseRate: 1, bonusRate: 4, bonusCap: 600, capUnit: '點/期', needReg: false, note: '免登錄', detail: '基本 1% 無上限 + 指定地區實體加碼 4%（上限 600 點/期，可刷滿 NT$15,000）。' },
+          { region: '海外其他地區', name: '歐洲／美洲實體商店', baseRate: 1, bonusRate: 4, bonusCap: 600, capUnit: '點/期', needReg: false, note: '含歐洲實體', detail: '與日韓泰新共用每期 600 點上限，歐洲實體消費首選之一。' },
+          { region: '國內', name: '國內一般消費', baseRate: 1, bonusRate: 0, bonusCap: 0, capUnit: '無上限', needReg: false, note: '免登錄', detail: '國內一般消費 1% 現金積點無上限。' }
         ]
       }
     ]
@@ -1332,22 +1332,23 @@ const CARD_LIBRARY = [
     id: 'hsbc_liveplus',
     bank: '匯豐銀行',
     name: 'Live+ 現金回饋卡',
-    usage: '精選餐飲/購物/娛樂 3.88%～5.88%',
-    period: '2026/7/1～2026/12/31',
-    updated: '2026/12/15',
+    usage: '精選餐飲/購物/娛樂 3.88%～5.88%（排除歐洲實體）',
+    period: '2026/7/1～2027/3/31',
+    updated: '2026/12/16',
     officialUrl: 'https://www.hsbc.com.tw/credit-cards/products/live-plus/',
     isDual: false,
-    excludeEU: false,
-    regionNote: '海外地區：日韓星馬泰印澳精選餐飲最高 5.88%；歐美餐飲購物最高 4.88%（含歐洲）。',
-    cardNote: '須設定匯豐帳戶自動扣繳始享額外 +1% 加碼（上限 200 元/月）。',
+    excludeEU: true,
+    regionNote: '海外地區：排除歐盟 27 國及英國實體商店（0%，歐洲實體刷沒有回饋）；亞洲七國（日本、新加坡、馬來西亞、越南、菲律賓、印度、斯里蘭卡，不含韓泰澳）精選餐飲最高 5.88%。',
+    cardNote: '須設定匯豐帳戶自動扣繳始享額外 +1% 加碼（上限 200 元/月）。歐盟及英國實體交易不列入回饋計算。',
     tiers: [
       {
-        tierName: '匯豐帳戶自扣（最高 4.88%～5.88%）',
+        tierName: '匯豐帳戶自扣（最高 4.88%～5.88%，排除歐洲實體）',
         rules: [
-          { region: '亞洲', name: '日韓星馬泰精選餐飲', baseRate: 0.88, bonusRate: 5, bonusCap: 888, capUnit: '元/月', needReg: false, note: '含自扣+1%', detail: '基本 0.88% 無上限 + 三大通路 3%（上限 888/月）+ 亞洲餐飲 1%（上限 200）+ 自扣 1%（上限 200）。' },
-          { region: '海外其他地區', name: '海外精選餐飲／購物／娛樂', baseRate: 0.88, bonusRate: 4, bonusCap: 888, capUnit: '元/月', needReg: false, note: '含歐洲', detail: '基本 0.88% 無上限 + 三大通路 3%（上限 888/月，可刷滿 NT$29,600）+ 自扣 1%。' },
+          { region: '亞洲', name: '亞洲七國精選餐飲（日/星/馬/越/菲/印/斯）', baseRate: 0.88, bonusRate: 5, bonusCap: 888, capUnit: '元/月', needReg: false, note: '含自扣+1%｜不含韓泰澳', detail: '基本 0.88% 無上限 + 三大通路 3%（上限 888/月）+ 亞洲七國（日本、新加坡、馬來西亞、越南、菲律賓、印度、斯里蘭卡）餐飲 1%（上限 200）+ 自扣 1%（上限 200）。' },
+          { region: '亞洲', name: '海外精選餐飲／購物／娛樂（非歐洲）', baseRate: 0.88, bonusRate: 4, bonusCap: 888, capUnit: '元/月', needReg: false, note: '排除歐盟+英國', detail: '基本 0.88% 無上限 + 三大通路 3%（上限 888/月，可刷滿 NT$29,600）+ 自扣 1%。歐盟 27 國及英國實體消費為 0%。' },
+          { region: '海外其他地區', name: '歐盟 27 國及英國實體商店消費（排除回饋 0%）', baseRate: 0, bonusRate: 0, bonusCap: 0, capUnit: '不回饋', needReg: false, note: '不回饋', detail: '依匯豐官網條款，歐盟 27 國及英國實體商店消費不列入回饋計算，歐洲實體刷沒有回饋。' },
           { region: '國內', name: '國內精選餐飲／購物／娛樂', baseRate: 0.88, bonusRate: 4, bonusCap: 888, capUnit: '元/月', needReg: false, note: '含自扣+1%', detail: '三大通路加碼 3% 上限 888 元/月。' },
-          { region: '國內', name: '國內外一般消費', baseRate: 0.88, bonusRate: 0, bonusCap: 0, capUnit: '無上限', needReg: false, note: '免登錄', detail: '一般消費 0.88% 現金積點無上限。' }
+          { region: '國內', name: '國內外一般消費（排除歐洲實體）', baseRate: 0.88, bonusRate: 0, bonusCap: 0, capUnit: '無上限', needReg: false, note: '免登錄', detail: '一般消費 0.88% 現金積點無上限（歐盟 27 國及英國實體消費不計）。' }
         ]
       }
     ]
@@ -1358,7 +1359,7 @@ const CARD_LIBRARY = [
     name: '旅人輕旅／御璽／無限卡',
     usage: '海外累積哩程（10～15 元/哩）',
     period: '2026/1/1～2026/12/31',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://www.hsbc.com.tw/credit-cards/products/traveler/',
     isDual: false,
     excludeEU: false,
@@ -1381,7 +1382,7 @@ const CARD_LIBRARY = [
     name: '吉鶴卡',
     usage: '日本消費 2.5% 無上限 / QUICPay 4%',
     period: '2026/7/1～2026/12/31',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://card.ubot.com.tw/',
     isDual: false,
     excludeEU: true,
@@ -1403,19 +1404,20 @@ const CARD_LIBRARY = [
     id: 'ubot_line',
     bank: '聯邦銀行',
     name: '賴點卡',
-    usage: '海外 2.68% / 國內 1.3% LINE POINTS',
+    usage: '海外實體 3% 無上限（含歐洲）/ 國內 1.3%',
     period: '2026/7/1～2026/12/31',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://card.ubot.com.tw/',
     isDual: false,
-    excludeEU: true,
-    regionNote: '海外地區：排除歐盟實體商店；非歐洲海外消費享 2.68% 無上限。',
-    cardNote: '須綁定聯邦帳戶自動扣繳信用卡款始享完整回饋率。',
+    excludeEU: false,
+    regionNote: '海外地區：綁定台灣 LINE Pay 帳號僅為回饋資格，在歐洲／海外當地請直接刷實體卡或 Apple Pay（不是用 LINE Pay 掃碼付款），即享國外 3% LINE POINTS 無上限，且包含英法德義西荷等歐洲指定國家！',
+    cardNote: '須綁定聯邦帳戶自動扣繳信用卡款＋綁定 LINE Pay 取得資格；歐洲當地直接刷實體卡有回饋，不會被歐洲條款排除。',
     tiers: [
       {
-        tierName: '聯邦帳戶自扣方案',
+        tierName: '已綁定 LINE Pay 資格＋聯邦自扣（海外 3% 無上限）',
         rules: [
-          { region: '亞洲', name: '海外消費（非歐洲實體）', baseRate: 2.68, bonusRate: 0, bonusCap: 0, capUnit: '無上限', needReg: false, note: '免登錄', detail: '非歐洲海外消費 2.68% LINE POINTS 無上限。' },
+          { region: '亞洲', name: '海外消費 3% LINE POINTS 無上限', baseRate: 3, bonusRate: 0, bonusCap: 0, capUnit: '無上限', needReg: false, note: '免登錄', detail: '綁定 LINE Pay 取得資格後，海外當地直接刷實體卡享 3% LINE POINTS 無上限。' },
+          { region: '海外其他地區', name: '歐洲指定國家實體刷卡 3% 無上限（英法德義西荷等）', baseRate: 3, bonusRate: 0, bonusCap: 0, capUnit: '無上限', needReg: false, note: '含歐洲實體', detail: '綁定台灣 LINE Pay 僅為資格條件，在歐洲當地請直接刷實體卡（不是拿 LINE Pay 掃碼付款），即享 3% LINE POINTS 無上限。' },
           { region: '國內', name: '國內一般消費', baseRate: 1.3, bonusRate: 0, bonusCap: 0, capUnit: '無上限', needReg: false, note: '需自扣', detail: '國內一般消費 1.3% LINE POINTS 無上限。' }
         ]
       }
@@ -1427,7 +1429,7 @@ const CARD_LIBRARY = [
     name: '利多御璽商旅卡',
     usage: '海外 3% 無上限（含歐洲）',
     period: '2026/1/1～2026/12/31',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://www.megabank.com.tw/personal/credit-card/card/lido',
     isDual: false,
     excludeEU: false,
@@ -1448,20 +1450,20 @@ const CARD_LIBRARY = [
     id: 'first_ileo',
     bank: '第一銀行',
     name: 'iLEO 信用卡',
-    usage: '海外實體／指定行動支付最高 3%～4%',
+    usage: '非歐洲海外實體最高 3%（排除歐盟 30 國及英國）',
     period: '2026/7/1～2026/12/31',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://card.firstbank.com.tw/',
     isDual: false,
-    excludeEU: false,
-    regionNote: '海外地區：含歐洲實體消費！綁定台灣 Pay 或海外外幣消費享加碼。',
-    cardNote: '須設定第一銀行數位帳戶自動扣繳及電子帳單。',
+    excludeEU: true,
+    regionNote: '海外地區：自 2025/1/1 起已正式排除歐盟 30 國及英國實體商店消費（0%回饋）！僅適用日韓美等非歐洲海外實體刷卡。',
+    cardNote: '須設定第一銀行數位帳戶自動扣繳及電子帳單。歐洲旅遊請勿刷此卡（歐洲實體 0%）。',
     tiers: [
       {
-        tierName: '數位帳戶自扣方案',
+        tierName: '數位帳戶自扣方案（排除歐盟 30 國及英國實體）',
         rules: [
-          { region: '亞洲', name: '海外外幣消費', baseRate: 2, bonusRate: 1, bonusCap: 500, capUnit: '元/期', needReg: false, note: '需自扣', detail: '海外 2% 無上限 + 指定加碼 1%（上限 500 元/期，可刷滿 NT$50,000）。' },
-          { region: '海外其他地區', name: '歐美外幣消費（含歐洲）', baseRate: 2, bonusRate: 1, bonusCap: 500, capUnit: '元/期', needReg: false, note: '含歐洲', detail: '歐美消費同樣適用 2%+1%。' },
+          { region: '亞洲', name: '非歐洲海外外幣實體消費', baseRate: 2, bonusRate: 1, bonusCap: 500, capUnit: '元/期', needReg: false, note: '排除歐盟+英國', detail: '非歐洲海外 2% 無上限 + 指定加碼 1%（上限 500 元/期，可刷滿 NT$50,000）。' },
+          { region: '海外其他地區', name: '歐盟 30 國及英國實體商店消費（排除 0%）', baseRate: 0, bonusRate: 0, bonusCap: 0, capUnit: '不回饋', needReg: false, note: '不回饋', detail: '一銀公告排除歐盟 30 國及英國實體商店交易（0% 回饋）。' },
           { region: '國內', name: '國內指定行動支付', baseRate: 0.5, bonusRate: 2.5, bonusCap: 300, capUnit: '元/期', needReg: false, note: '單筆需達檻', detail: '指定行動支付最高 3%，實際門檻請依官網最新公告。' }
         ]
       }
@@ -1473,7 +1475,7 @@ const CARD_LIBRARY = [
     name: '聯名卡（聯邦／渣打）',
     usage: '海外 2.5% 無上限 / 國內 1%',
     period: '2026/8/1～2027/7/31',
-    updated: '2026/12/15',
+    updated: '2026/12/16',
     officialUrl: 'https://www.linebank.com.tw/',
     isDual: false,
     excludeEU: true,
