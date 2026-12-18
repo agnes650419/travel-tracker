@@ -2539,6 +2539,68 @@ async function runReceiptOCR(dataUrl) {
   }
 }
 
+// ==================== TRACKER RENDERING & CONTROLS ====================
+function renderTracker() {
+  const pillsContainer = document.getElementById('trip-pills-container');
+  const metaRow = document.getElementById('trip-meta-row');
+  const dateRangeEl = document.getElementById('trip-date-range');
+  const emptyBanner = document.getElementById('empty-trip-banner');
+  const sortedTrips = getSortedTrips();
+
+  if (sortedTrips.length === 0) {
+    pillsContainer.innerHTML = '';
+    metaRow.classList.add('hidden');
+    emptyBanner.classList.remove('hidden');
+  } else {
+    emptyBanner.classList.add('hidden');
+    ensureSelectedTrip();
+    pillsContainer.innerHTML = sortedTrips.map(t => {
+      const isSelected = t.id === state.selectedTripId;
+      return `
+        <button onclick="selectTrip('${escHtml(t.id)}')"
+          class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${isSelected ? 'bg-[#E8745B] text-white shadow-sm' : 'bg-[#FDF8F2] border border-[#E8D9CB] text-[#7C6D68] hover:text-[#3A2E2B]'}">
+          ${escHtml(t.name)}
+        </button>`;
+    }).join('') + `
+      <button onclick="openTripModal()"
+        class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-[#FDE3CE] text-[#B85038] hover:bg-[#FBD4B4]">
+        ＋ 新旅程
+      </button>`;
+
+    const currentTrip = sortedTrips.find(t => t.id === state.selectedTripId);
+    if (currentTrip) {
+      metaRow.classList.remove('hidden');
+      const range = [currentTrip.startDate, currentTrip.endDate].filter(Boolean).join(' ～ ');
+      dateRangeEl.textContent = range ? `📅 ${range} · 預設幣別 ${currentTrip.defaultCurrency || 'TWD'}` : `預設幣別 ${currentTrip.defaultCurrency || 'TWD'}`;
+    } else {
+      metaRow.classList.add('hidden');
+    }
+  }
+
+  renderCapPanel();
+  renderExpenseList();
+  renderStats();
+}
+
+function onChangeCapMonth(val) {
+  if (!val) return;
+  state.capMonth = val;
+  saveState();
+  renderCapPanel();
+}
+
+function setGroupBy(mode) {
+  state.groupBy = mode === 'category' ? 'category' : 'date';
+  saveState();
+  renderExpenseList();
+}
+
+function toggleAllExpenseGroups(open) {
+  document.querySelectorAll('#expense-list-container details.exp-group').forEach(d => {
+    d.open = !!open;
+  });
+}
+
 function renderCapPanel() {
   const monthInput = document.getElementById('cap-month-input');
   if (monthInput) monthInput.value = state.capMonth;
