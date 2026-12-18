@@ -464,8 +464,14 @@
       </div>
 
       <!-- OCR Draft Banner -->
-      <div id="ocr-draft-banner" class="hidden rounded-xl bg-[#FDF0F4] border border-[#F8D7E0] p-3 text-xs text-[#8F3A52] space-y-1">
-        <div id="ocr-draft-title" class="font-bold">📷 收據辨識草稿（尚未儲存）</div>
+      <div id="ocr-draft-banner" class="hidden rounded-xl bg-[#FDF0F4] border border-[#F8D7E0] p-3 text-xs text-[#8F3A52] space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <div id="ocr-draft-title" class="font-bold">📷 收據辨識草稿（尚未儲存）</div>
+          <button type="button" id="btn-retry-ocr" onclick="retryReceiptOCR()"
+            class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-[#E8745B] text-white text-[11px] font-bold hover:bg-[#D45D44] transition-colors">
+            🔄 重新辨識
+          </button>
+        </div>
         <p id="ocr-draft-desc">已自動帶入辨識結果，請對照上方收據預覽確認店名、金額、卡片、回饋規則、分帳與手續費後再點擊「確認儲存」。</p>
       </div>
 
@@ -1508,7 +1514,7 @@ let state = {
 let confirmCallback = null;
 let selectedLibBank = '全部';
 let previewingLibCardId = null;
-
+let lastReceiptDataUrl = null;
 // ==================== STORAGE & UTILITIES ====================
 function loadState() {
   try {
@@ -2403,8 +2409,11 @@ function triggerReceiptUpload(mode) {
 function clearReceiptPreview() {
   const wrap = document.getElementById('ocr-preview-wrap');
   const img = document.getElementById('ocr-preview-img');
+  const retryBtn = document.getElementById('btn-retry-ocr');
   if (wrap) wrap.classList.add('hidden');
   if (img) img.src = '';
+  if (retryBtn) retryBtn.classList.add('hidden');
+  lastReceiptDataUrl = null;
 }
 
 // 壓縮手機高畫質收據照片（長邊限制 900px），加速上傳並避免中繼站逾時
@@ -2443,139 +2452,90 @@ function handleReceiptFile(event) {
   reader.onload = async (e) => {
     const dataUrl = e.target.result;
     openExpenseModal(null, {});
+    lastReceiptDataUrl = dataUrl;
     const img = document.getElementById('ocr-preview-img');
     const wrap = document.getElementById('ocr-preview-wrap');
     img.src = dataUrl;
     wrap.classList.remove('hidden');
 
-    const draftBanner = document.getElementById('ocr-draft-banner');
-    const draftTitle = document.getElementById('ocr-draft-title');
-    const draftDesc = document.getElementById('ocr-draft-desc');
-
-    if (!RECEIPT_AI_RELAY_URL) {
-      draftTitle.textContent = '🖼️ 已載入收據圖片預覽（尚未啟用自動 AI 辨識）';
-      draftDesc.textContent = '請直接對照上方收據圖片填寫店名、日期、金額與購買內容後點擊「確認儲存」。';
-      draftBanner.classList.remove('hidden');
-      return;
-    }
-
-    const loadingBanner = document.getElementById('ocr-loading-banner');
-    loadingBanner.classList.remove('hidden');
-    try {
-      const compressedDataUrl = await compressImageForAI(dataUrl);
-      const base64 = compressedDataUrl.split(',')[1];
-      const resp = await fetch(RECEIPT_AI_RELAY_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ imageBase64: base64, mimeType: 'image/jpeg' })
-      });
-      const data = await resp.json();
-      loadingBanner.classList.add('hidden');
-      if (data && !data.error) {
-        if (data.date) {
-          document.getElementById('exp-date').value = data.date;
-          const trip = state.trips.find(t => t.id === state.selectedTripId);
-          if (trip && trip.startDate) {
-            document.getElementById('exp-phase').value = data.date < trip.startDate ? 'pretrip' : 'during';
-          }
-        }
-        if (data.title) document.getElementById('exp-title').value = data.title;
-        if (data.category && CATEGORY_STYLES[data.category]) {
-          document.getElementById('exp-category').value = data.category;
-          onExpenseCategoryChange();
-        }
-        if (data.currency) {
-          document.getElementById('exp-currency').value = data.currency;
-          onExpenseCurrencyChange(false);
-        }
-        if (data.currency && data.currency !== 'TWD' && data.amount) {
-          document.getElementById('exp-foreign-amount').value = data.amount;
-        } else if (data.amount) {
-          document.getElementById('exp-twd-amount').value = Math.round(Number(data.amount) || 0);
-        }
-        if (data.note) document.getElementById('exp-note').value = data.note;
-        updateExpensePreview();
-        draftTitle.textContent = '📷 AI 收據辨識草稿（尚未儲存）';
-        draftDesc.textContent = '已帶入店名與含數量、單價、折扣的中文品項明細，請核對後點擊「確認儲存」。';
-        draftBanner.classList.remove('hidden');
-      } else {
-        throw new Error(data.error || '辨識失敗');
-      }
-    } catch (err) {
-      loadingBanner.classList.add('hidden');
-      draftTitle.textContent = '🖼️ 自動辨識暫時無法連線，已保留收據預覽';
-      draftDesc.textContent = `請對照上方收據手動補填（原因：${err.message || '連線逾時'}）。`;
-      draftBanner.classList.remove('hidden');
-    }
+    await runReceiptOCR(dataUrl);
   };
   reader.readAsDataURL(file);
 }
 
-// ==================== RENDER TAB 1: TRACKER ====================
-function onChangeCapMonth(val) {
-  state.capMonth = val || new Date().toISOString().slice(0, 7);
-  saveState();
-  renderCapPanel();
+function retryReceiptOCR() {
+  if (!lastReceiptDataUrl) {
+    showToast('找不到剛上傳的照片，請重新選取或拍照');
+    return;
+  }
+  runReceiptOCR(lastReceiptDataUrl);
 }
 
-function setGroupBy(mode) {
-  state.groupBy = mode;
-  saveState();
-  renderTracker();
-}
+async function runReceiptOCR(dataUrl) {
+  const draftBanner = document.getElementById('ocr-draft-banner');
+  const draftTitle = document.getElementById('ocr-draft-title');
+  const draftDesc = document.getElementById('ocr-draft-desc');
+  const retryBtn = document.getElementById('btn-retry-ocr');
 
-function toggleAllExpenseGroups(open) {
-  document.querySelectorAll('#expense-list-container details.exp-group').forEach(d => {
-    d.open = open;
-  });
-}
-
-function renderTracker() {
-  ensureSelectedTrip();
-  renderTripPills();
-  renderCapPanel();
-  renderExpenseList();
-  renderStats();
-}
-
-function renderTripPills() {
-  const container = document.getElementById('trip-pills-container');
-  const metaRow = document.getElementById('trip-meta-row');
-  const emptyBanner = document.getElementById('empty-trip-banner');
-  const sorted = getSortedTrips();
-
-  if (sorted.length === 0) {
-    container.innerHTML = '';
-    metaRow.classList.add('hidden');
-    emptyBanner.classList.remove('hidden');
+  if (!RECEIPT_AI_RELAY_URL) {
+    draftTitle.textContent = '🖼️ 已載入收據圖片預覽（尚未啟用自動 AI 辨識）';
+    draftDesc.textContent = '請直接對照上方收據圖片填寫店名、日期、金額與購買內容後點擊「確認儲存」。';
+    if (retryBtn) retryBtn.classList.add('hidden');
+    draftBanner.classList.remove('hidden');
     return;
   }
 
-  emptyBanner.classList.add('hidden');
-  metaRow.classList.remove('hidden');
+  const loadingBanner = document.getElementById('ocr-loading-banner');
+  draftBanner.classList.add('hidden');
+  if (retryBtn) retryBtn.classList.add('hidden');
+  loadingBanner.classList.remove('hidden');
 
-  let html = '';
-  sorted.forEach(t => {
-    const active = t.id === state.selectedTripId;
-    html += `
-      <button onclick="selectTrip('${escHtml(t.id)}')"
-        class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${active ? 'bg-[#E8745B] text-white shadow-sm' : 'bg-[#FDF8F2] border border-[#E8D9CB] text-[#7C6D68] hover:text-[#3A2E2B]'}">
-        ${escHtml(t.name)}
-      </button>`;
-  });
-  html += `
-    <button onclick="openTripModal()"
-      class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border border-dashed border-[#D8B9A6] text-[#B85038] hover:bg-[#FFF5EC]">
-      ＋ 新增旅程
-    </button>`;
-  container.innerHTML = html;
-
-  const curTrip = sorted.find(t => t.id === state.selectedTripId);
-  if (curTrip) {
-    const range = curTrip.startDate
-      ? `${curTrip.startDate}${curTrip.endDate ? ' ～ ' + curTrip.endDate : ''} · 預設幣別 ${curTrip.defaultCurrency || 'TWD'}`
-      : `預設幣別 ${curTrip.defaultCurrency || 'TWD'}`;
-    document.getElementById('trip-date-range').textContent = range;
+  try {
+    const compressedDataUrl = await compressImageForAI(dataUrl);
+    const base64 = compressedDataUrl.split(',')[1];
+    const resp = await fetch(RECEIPT_AI_RELAY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ imageBase64: base64, mimeType: 'image/jpeg' })
+    });
+    const data = await resp.json();
+    loadingBanner.classList.add('hidden');
+    if (data && !data.error) {
+      if (data.date) {
+        document.getElementById('exp-date').value = data.date;
+        const trip = state.trips.find(t => t.id === state.selectedTripId);
+        if (trip && trip.startDate) {
+          document.getElementById('exp-phase').value = data.date < trip.startDate ? 'pretrip' : 'during';
+        }
+      }
+      if (data.title) document.getElementById('exp-title').value = data.title;
+      if (data.category && CATEGORY_STYLES[data.category]) {
+        document.getElementById('exp-category').value = data.category;
+        onExpenseCategoryChange();
+      }
+      if (data.currency) {
+        document.getElementById('exp-currency').value = data.currency;
+        onExpenseCurrencyChange(false);
+      }
+      if (data.currency && data.currency !== 'TWD' && data.amount) {
+        document.getElementById('exp-foreign-amount').value = data.amount;
+      } else if (data.amount) {
+        document.getElementById('exp-twd-amount').value = Math.round(Number(data.amount) || 0);
+      }
+      if (data.note) document.getElementById('exp-note').value = data.note;
+      updateExpensePreview();
+      draftTitle.textContent = '📷 AI 收據辨識草稿（尚未儲存）';
+      draftDesc.textContent = '已帶入店名與含數量、單價、折扣的中文品項明細，請核對後點擊「確認儲存」。';
+      draftBanner.classList.remove('hidden');
+    } else {
+      throw new Error(data.error || '辨識失敗');
+    }
+  } catch (err) {
+    loadingBanner.classList.add('hidden');
+    draftTitle.textContent = '⚠️ 暫時無法辨識，請點擊右側「重新辨識」再試一次';
+    draftDesc.textContent = `使用已上傳的照片直接重試，不用重新拍照（原因：${err.message || '連線逾時'}）。`;
+    if (retryBtn) retryBtn.classList.remove('hidden');
+    draftBanner.classList.remove('hidden');
   }
 }
 
